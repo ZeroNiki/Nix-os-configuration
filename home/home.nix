@@ -8,6 +8,7 @@
     ./desktop/common.nix # mako, ghostty, Wayland utilities
     ./dwl # dwl + bar (dwlb) + launcher theme, see home/dwl/default.nix
     ./firefox # programs.firefox + the start page, see home/firefox/default.nix
+    ./claude # Claude Code: CLAUDE.md, skills, commands, hooks, settings
   ];
 
   home.username = username;

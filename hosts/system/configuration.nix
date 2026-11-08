@@ -1,4 +1,11 @@
-{ config, lib, pkgs, username, font, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  font,
+  ...
+}:
 
 {
   # --- Bootloader ---
@@ -14,7 +21,10 @@
 
   nixpkgs.config.allowUnfree = true; # required for the NVIDIA driver
 
-  nix.settings.experimental-features = [ "nix-command" "flakes" ]; # otherwise `nix flake update`/`nix flake check` don't work post-install
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ]; # otherwise `nix flake update`/`nix flake check` don't work post-install
   # Hard-links identical files in /nix/store once a day (nix-optimise.timer)
   # instead of on every added path (auto-optimise-store): same result,
   # builds don't wait for it.
@@ -42,6 +52,7 @@
   networking.hostName = "gigabyte-nixos";
   networking.networkmanager.enable = true;
   networking.networkmanager.wifi.powersave = true;
+
   # Realtek r8169 + Intel iwlwifi are picked up automatically by the kernel,
   # no extra config needed.
 
@@ -66,7 +77,10 @@
   systemd.services.numlock-tty = {
     description = "Num Lock on in the virtual consoles";
     wantedBy = [ "multi-user.target" ];
-    before = [ "greetd.service" "getty.target" ];
+    before = [
+      "greetd.service"
+      "getty.target"
+    ];
     serviceConfig.Type = "oneshot";
     script = ''
       for tty in /dev/tty{1..6}; do
@@ -123,6 +137,14 @@
   # Loads i2c-dev and gives /dev/i2c-* to the "i2c" group (and the local seat).
   hardware.i2c.enable = true;
 
+  # --- Vial (get.vial.today, vial-gui): raw HID access to Vial keyboards ---
+  # Vial firmware puts "vial:f64c2b3c" into the USB serial, so the rule matches
+  # any Vial board (Sofle included). uaccess hands /dev/hidraw* to the
+  # logged-in seat user, which is what Chromium's WebHID needs.
+  services.udev.extraRules = ''
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{serial}=="*vial:f64c2b3c*", MODE="0660", GROUP="users", TAG+="uaccess", TAG+="udev-acl"
+  '';
+
   # --- Shell ---
   programs.zsh.enable = true;
   users.defaultUserShell = pkgs.zsh;
@@ -178,7 +200,15 @@
   users.users.${username} = {
     isNormalUser = true;
     description = "Nella";
-    extraGroups = [ "wheel" "networkmanager" "docker" "libvirtd" "video" "input" "i2c" ];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "docker"
+      "libvirtd"
+      "video"
+      "input"
+      "i2c"
+    ];
     shell = pkgs.zsh;
   };
 
@@ -218,7 +248,10 @@
     # needs GPU/GBM-accelerated video (virtio-vga-gl + `-display ...,gl=on`),
     # which didn't work from this host's GL stack. None of this affects the
     # real install: dwl runs on the laptop's Intel iGPU there.
-    virtualisation.qemu.options = [ "-vga" "none" ];
+    virtualisation.qemu.options = [
+      "-vga"
+      "none"
+    ];
 
     # Throwaway login for THIS TEST VM ONLY — the real `configuration.nix`
     # (outside vmVariant) never sets a password, so nothing plaintext ends

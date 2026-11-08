@@ -133,7 +133,7 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 
 `Ctrl+Alt+F1` … `Ctrl+Alt+F12` — переключение на виртуальную консоль (`chvt`); вернуться в сессию — на ту консоль, где она запущена.
 
-`Win+Space` — переключение раскладки EN/RU. Это не привязка dwl, а опция xkb `grp:win_space_toggle` (`xkb_rules` в `config.h`).
+`Win+Space` — переключение раскладки EN/RU. Раскладку меняет опция xkb `grp:win_space_toggle` (`xkb_rules` в `config.h`), а пустая привязка dwl (`nop`) только не пускает нажатие в окно: иначе ghostty передаёт его по kitty keyboard protocol, и nvim в INSERT печатает `<D-Space>`.
 
 ### Медиа-клавиши
 

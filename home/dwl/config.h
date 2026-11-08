@@ -165,6 +165,15 @@ togglecursorlock(const Arg *arg)
 	wlr_cursor_map_to_region(cursor, cursorlocked ? &selmon->m : NULL);
 }
 
+/* Mod+space: the layout is switched by xkb (grp:win_space_toggle in
+ * xkb_rules) before dwl sees the key, so binding it to nothing only keeps the
+ * press from the focused client. Otherwise ghostty passes it on through the
+ * kitty keyboard protocol and nvim's insert mode types <D-Space> */
+static void
+nop(const Arg *arg)
+{
+}
+
 static const Key keys[] = {
 	/* modifier                  key                  function          argument */
 	{ MODKEY,                    XKB_KEY_p,           spawn,            {.v = menucmd} },
@@ -210,6 +219,7 @@ static const Key keys[] = {
 	{ MODKEY,                    XKB_KEY_t,           setlayout,        {.v = &layouts[1]} }, /* tile */
 	{ MODKEY,                    XKB_KEY_f,           setlayout,        {.v = &layouts[2]} }, /* floating */
 	{ MODKEY,                    XKB_KEY_m,           setlayout,        {.v = &layouts[3]} }, /* monocle */
+	{ MODKEY,                    XKB_KEY_space,       nop,              {0} }, /* EN/RU, see nop() */
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_space,       togglefloating,   {0} },
 	{ MODKEY,                    XKB_KEY_e,           togglefullscreen, {0} },
 	{ MODKEY,                    XKB_KEY_0,           view,             {.ui = ~0} },

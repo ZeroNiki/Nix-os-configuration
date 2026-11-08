@@ -526,9 +526,10 @@ in
   # them back on), and lock before every suspend: lid, `systemctl suspend`,
   # the power menu. -w (swayidle's default extraArgs here) makes logind wait
   # until swaylock -f has actually locked, so the laptop never wakes up
-  # unlocked. Video in mpv/Firefox holds an idle inhibitor, then none of the
-  # timeouts fire. The pgrep keeps a second swaylock from starting over a
-  # locked screen. wlopm: dwl speaks wlr-output-power-management; it's
+  # unlocked. Video in mpv holds an idle inhibitor, then none of the timeouts
+  # fire; Firefox and games need the service below. The pgrep keeps a second
+  # swaylock from starting over a locked screen. wlopm: dwl speaks
+  # wlr-output-power-management; it's
   # wrapped in a script so the '*' needs no quoting inside swayidle's ExecStart.
   services.swayidle =
     let
@@ -554,6 +555,26 @@ in
         }
       ];
     };
+
+  # Firefox asks for an idle inhibit through the portal, the gtk portal
+  # passes it to org.gnome.SessionManager, which isn't there, so nothing is
+  # inhibited. Games under Proton/SDL ask org.freedesktop.ScreenSaver, also
+  # missing here. This holds a Wayland idle inhibitor (dwl honours it, see
+  # bypass_surface_visibility in config.h) while PipeWire plays sound for
+  # more than 5 s: YouTube, cutscenes, mpv. Silent video still locks.
+  systemd.user.services.wayland-pipewire-idle-inhibit = {
+    Unit = {
+      Description = "Inhibit idle while audio is playing";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" "pipewire.service" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.wayland-pipewire-idle-inhibit}/bin/wayland-pipewire-idle-inhibit";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
   # Launcher (Mod+p), themed to match the bar.
   programs.fuzzel = {

@@ -20,7 +20,6 @@
     glab
     sops
     age
-    claude-code
 
     # --- nvim: LSP servers and formatters ---
     # Installed here instead of through mason (its ensure_installed lists
