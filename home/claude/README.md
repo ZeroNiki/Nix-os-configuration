@@ -9,7 +9,6 @@
 | `skills/obsidian-note/` | `~/.claude/skills/obsidian-note/` | как писать заметки в базу |
 | `skills/vagrant-lab/` | `~/.claude/skills/vagrant-lab/` | как писать Vagrantfile под libvirt |
 | `skills/realtext/` | `~/.claude/skills/realtext/` | `/realtext`: текст без нарративного почерка AI (StoryScope) |
-| `skills/pinok/` | `~/.claude/skills/pinok/` | `/pinok`: стиль «чётко с матом» и мягкие пинки по приоритетам |
 | `commands/*.md` | `~/.claude/commands/` | `/note`, `/explain`, `/cka-task`, `/vault-review`, `/en` |
 | `hooks/guard-bash.sh` | `~/.claude/hooks/` | блокирует разрушительные команды в любом режиме |
 

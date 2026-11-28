@@ -45,6 +45,15 @@
     tree-sitter
     fd # telescope find_files
 
+    # --- C ---
+    # gcc, gnumake и clangd/clang-format уже есть выше
+    gdb # 14+ умеет DAP сам (`gdb -i dap`), nvim-dap обходится без отдельного адаптера
+    valgrind
+    cppcheck
+    bear # compile_commands.json для clangd: `bear -- make`
+    man-pages # `man 3 printf`, `man 2 open`; в nvim `:Man 3 printf`
+    man-pages-posix # `man 3p printf`: что гарантирует POSIX, а не только glibc
+
     nodejs
     python3
     python3Packages.pip

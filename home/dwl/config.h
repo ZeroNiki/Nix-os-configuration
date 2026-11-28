@@ -15,6 +15,9 @@ static const float rootcolor[]             = COLOR(0x@bgDim@ff);
 static const float bordercolor[]           = COLOR(0x@bg3@ff);
 static const float focuscolor[]            = COLOR(0x@green@ff);
 static const float urgentcolor[]           = COLOR(0x@red@ff);
+/* unfocused windows under a bgDim veil (patches/dim-unfocused-local.patch),
+ * Mod+Shift+d toggles it everywhere, Mod+Ctrl+d for the focused window */
+static const float unfocuseddim[]          = COLOR(0x@bgDim@33);
 /* This conforms to the xdg-protocol. Set the alpha to zero to restore the old behavior */
 static const float fullscreen_bg[]         = COLOR(0x@bgDim@ff); /* You can also use glsl colors */
 
@@ -36,10 +39,12 @@ enum Direction { DIR_LEFT, DIR_RIGHT, DIR_UP, DIR_DOWN };
 static int log_level = WLR_ERROR;
 
 static const Rule rules[] = {
-	/* app_id             title       tags mask     isfloating   monitor */
-	{ "firefox",          "Picture-in-Picture", 0,  1,           -1 },
-	{ "org.telegram.desktop", "Media viewer", 0,    1,           -1 },
-	{ "org.keepassxc.KeePassXC", "Unlock Database", 0, 1,        -1 },
+	/* app_id             title       tags mask     isfloating   neverdim  monitor  scratchkey */
+	{ "firefox",          "Picture-in-Picture", 0,  1,           1,        -1,      0 }, /* video stays bright */
+	{ "org.telegram.desktop", "Media viewer", 0,    1,           0,        -1,      0 },
+	{ "org.keepassxc.KeePassXC", "Unlock Database", 0, 1,        0,        -1,      0 },
+	/* Mod+grave scratchpad: matched by the app_id scratchpadcmd gives it */
+	{ "com.mitchellh.ghostty.scratchpad", NULL, 0,  1,           0,        -1,      's' },
     /* default/example rule: can be changed but cannot be eliminated; at least one rule must exist */
 };
 
@@ -147,6 +152,14 @@ static const char *menucmd[] = { "fuzzel", NULL };
 static const char *lockcmd[] = { "swaylock", "-f", NULL };
 /* lock / suspend / reboot / poweroff through fuzzel (home/dwl/default.nix) */
 static const char *powercmd[] = { "powermenu", NULL };
+/* the bindings below as a list in fuzzel (home/dwl/default.nix, keep in sync) */
+static const char *keyscmd[] = { "dwl-keys", NULL };
+/* Mod+grave (patches/namedscratchpads-local.patch): the first element is the
+ * scratchkey of the rule above, the rest is the command. Its own --class keeps
+ * it apart from the other ghostty windows; floating, centered at 2/3 of the
+ * focused monitor */
+static const char *scratchpadcmd[] = { "s", "ghostty", "--gtk-single-instance=false",
+	"--class=com.mitchellh.ghostty.scratchpad", NULL };
 
 /* dwl-status (home/dwl/default.nix) redraws the bar right away on "refresh" */
 #define STATUS(cmd) SHCMD(cmd "; dwl-status refresh")
@@ -176,8 +189,12 @@ nop(const Arg *arg)
 
 static const Key keys[] = {
 	/* modifier                  key                  function          argument */
+	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_slash,       spawn,            {.v = keyscmd} },
 	{ MODKEY,                    XKB_KEY_p,           spawn,            {.v = menucmd} },
 	{ MODKEY,                    XKB_KEY_Return,      spawn,            {.v = termcmd} },
+	{ MODKEY,                    XKB_KEY_grave,       togglescratch,    {.v = scratchpadcmd} },
+	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_d,           toggledimming,    {0} },
+	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_d,           toggledimmingclient, {0} },
 	{ MODKEY,                    XKB_KEY_b,           spawn,            SHCMD("dwlb -toggle-visibility all") },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_s,           spawn,            SHCMD("grim -g \"$(slurp)\" - | wl-copy") },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_l,           spawn,            {.v = lockcmd} },

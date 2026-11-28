@@ -33,6 +33,10 @@ let
       ./patches/kblayout-local.patch
       # Num Lock on at startup, numlock in config.h
       ./patches/numlock-local.patch
+      # dwl-patches dim-unfocused and namedscratchpads, ported to 0.9 (the
+      # upstream files don't apply); settings and bindings in config.h
+      ./patches/dim-unfocused-local.patch
+      ./patches/namedscratchpads-local.patch
     ];
   });
 
@@ -379,6 +383,71 @@ let
     '';
   };
 
+  # Win+Shift+/ (as in niri): the bindings of config.h in fuzzel, typing
+  # filters them, Esc or the same keys again close it. Written by hand, so
+  # keep it in sync when changing keys[] in config.h. Key column ASCII only:
+  # the padding counts bytes.
+  keyList = [
+    [ "Win+Shift+/" "this list" ]
+    [ "Win+Enter" "terminal" ]
+    [ "Win+`" "scratchpad terminal: show / hide" ]
+    [ "Win+P" "launcher" ]
+    [ "Win+V" "clipboard history" ]
+    [ "Win+Shift+S" "screenshot of an area to clipboard" ]
+    [ "Print" "screenshot of all screens to clipboard" ]
+    [ "Win+Q" "close window" ]
+    [ "Win+J / K" "focus next / previous window" ]
+    [ "Win+H / L" "narrower / wider" ]
+    [ "Win+Ctrl+J / K" "taller / shorter (btrtile)" ]
+    [ "Win+Shift+Arrows" "swap with the window in that direction" ]
+    [ "Win+Ctrl+T" "flip the split (btrtile)" ]
+    [ "Win+Ctrl+Y" "swap the split's halves (btrtile)" ]
+    [ "Win+Shift+Enter" "move window to master" ]
+    [ "Win+I / D" "more / fewer windows in master" ]
+    [ "Win+E" "fullscreen" ]
+    [ "Win+Shift+Space" "floating / back to the layout" ]
+    [ "Win+W / T / F / M" "layout: btrtile / tile / floating / monocle" ]
+    [ "Win+1-9" "go to tag" ]
+    [ "Win+Shift+1-9" "move window to tag" ]
+    [ "Win+Ctrl+1-9" "show tag alongside the current ones" ]
+    [ "Win+Ctrl+Shift+1-9" "add tag to window" ]
+    [ "Win+0 / Shift+0" "show all tags / window on all tags" ]
+    [ "Win+Tab" "previous tags" ]
+    [ "Win+, / ." "focus monitor left / right" ]
+    [ "Win+Shift+, / ." "move window to monitor left / right" ]
+    [ "Win+G" "lock the pointer to this monitor" ]
+    [ "Win+B" "hide / show the bar" ]
+    [ "Win+Shift+D" "dim unfocused windows: on / off" ]
+    [ "Win+Ctrl+D" "never dim this window: on / off" ]
+    [ "Win+Space" "EN / RU" ]
+    [ "Win+N" "dismiss notification" ]
+    [ "Win+Shift+N" "do not disturb" ]
+    [ "Win+[ / ]" "external monitor brightness" ]
+    [ "Win+Shift+L" "lock screen" ]
+    [ "Win+X" "power menu" ]
+    [ "Win+Shift+Q" "quit dwl" ]
+    [ "Win+LMB / RMB" "move / resize with the mouse" ]
+    [ "Win+MMB" "floating / back to the layout" ]
+    [ "Ctrl+Alt+F1-F12" "switch to a console" ]
+  ];
+  keyColumn = 20;
+  keysText = pkgs.writeText "dwl-keys" (lib.concatMapStrings
+    (k:
+      let key = builtins.elemAt k 0; in
+      key + lib.strings.replicate (keyColumn - lib.stringLength key) " " + builtins.elemAt k 1 + "\n")
+    keyList);
+
+  dwl-keys = pkgs.writeShellApplication {
+    name = "dwl-keys";
+    runtimeInputs = [ config.programs.fuzzel.package pkgs.procps ];
+    text = ''
+      # second press closes it (and any other fuzzel that is open)
+      if pkill -x fuzzel; then exit 0; fi
+      fuzzel --dmenu --no-sort --match-mode=exact --prompt "keys: " \
+        --lines 22 --width 64 <${keysText} >/dev/null || true
+    '';
+  };
+
   # Runs as `dwl -s dwl-startup`. Its stdin is dwl's status stream, which the
   # final `exec dwlb` reads, so everything else goes to the background first.
   dwl-startup = pkgs.writeShellApplication {
@@ -456,6 +525,7 @@ in
     pkgs.dwlb # also used by the Mod+b binding in config.h
     dwl-status
     dwl-session
+    dwl-keys
     brightness
     powermenu
     pkgs.ddcutil # DDC/CI by hand: `ddcutil detect`, `ddcutil getvcp 10`

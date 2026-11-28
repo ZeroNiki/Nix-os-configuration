@@ -25,7 +25,6 @@ in
       obsidian-note = ./skills/obsidian-note;
       vagrant-lab = ./skills/vagrant-lab;
       realtext = ./skills/realtext;
-      pinok = ./skills/pinok;
     };
 
     commandsDir = ./commands; # /note /explain /cka-task /vault-review /en

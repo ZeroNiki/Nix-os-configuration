@@ -68,6 +68,8 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | `Win+Shift+Enter` | `zoom`: поднять окно на место мастера (в `tile`). В btrtile видимого эффекта нет: расположение задаёт дерево, а не порядок окон |
 | `Win+Shift+Space` | Сделать окно плавающим / вернуть в раскладку |
 | `Win+E` | Полный экран вкл/выкл |
+| `Win+Shift+D` | Затемнение неактивных окон вкл/выкл (`toggledimming`). Цвет и прозрачность: `unfocuseddim` в `config.h`, сейчас `bgDim` с альфой `33` (около 20 %). `patches/dim-unfocused-local.patch` |
+| `Win+Ctrl+D` | Не затемнять окно в фокусе, даже когда фокус уйдёт (`toggledimmingclient`), повторно — вернуть. Для правил то же поле `neverdim` (так сделано для картинки-в-картинке Firefox) |
 | `Win+Shift+Up` / `Win+Shift+Down` / `Win+Shift+Left` / `Win+Shift+Right` | btrtile: поменять окно местами с ближайшим соседом в этом направлении |
 | `Win+ЛКМ` | Тащить окно. Плиточное в btrtile: на время перетаскивания становится плавающим, а после отпускания встаёт в дерево рядом с окном под курсором. В остальных лейаутах окно становится плавающим и остаётся им |
 | `Win+СКМ` | Плавающее / в раскладку (как `Win+Shift+Space`) |
@@ -114,7 +116,9 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | Клавиши | Действие |
 |---|---|
 | `Win+Enter` | Терминал: `ghostty --gtk-single-instance=false` |
+| `` Win+` `` (`Win+Ё` на ru) | Scratchpad: отдельный ghostty (`--class=com.mitchellh.ghostty.scratchpad`), плавающий, по центру монитора в фокусе, 2/3 его размера. Первое нажатие запускает, дальше прячет / показывает тот же. Если он открыт на другом мониторе, переезжает на текущий. `patches/namedscratchpads-local.patch` |
 | `Win+P` | Лаунчер `fuzzel` |
+| `Win+Shift+/` | Шпаргалка по хоткеям в fuzzel (`dwl-keys`): ввод фильтрует список, `Esc` или повторное нажатие закрывают. Список задан вручную (`keyList` в `default.nix`), при изменении `keys[]` в `config.h` обновить и его |
 | `Win+V` | История буфера обмена (cliphist) в fuzzel: выбранное снова в буфере, `Esc` — ничего не менять |
 | `Win+Shift+S` | Скриншот области: `grim -g "$(slurp)" - \| wl-copy`, результат в буфере обмена |
 | `Print` | Скриншот всех экранов: `grim - \| wl-copy`, результат в буфере обмена |
@@ -451,7 +455,7 @@ let
   pkgs = (builtins.getFlake (toString repo)).nixosConfigurations.gigabyte-nixos.pkgs;
   theme = import (repo + "/theme/everforest.nix");
   patches = map (p: repo + "/home/dwl/patches/${p}")
-    [ "gaps.patch" "keys-latin.patch" "btrtile.patch" "btrtile-local.patch" "kblayout-local.patch" "numlock-local.patch" ];
+    [ "gaps.patch" "keys-latin.patch" "btrtile.patch" "btrtile-local.patch" "kblayout-local.patch" "numlock-local.patch" "dim-unfocused-local.patch" "namedscratchpads-local.patch" ];
 in
 (pkgs.dwl.override {
   configH = pkgs.writeText "config.h" (builtins.replaceStrings

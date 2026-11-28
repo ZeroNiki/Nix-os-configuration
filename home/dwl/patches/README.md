@@ -12,6 +12,8 @@
 | 4 | `btrtile-local.patch` | свой, `[local]` в заголовке | Подгонка btrtile под этот конфиг |
 | 5 | `kblayout-local.patch` | свой, `[local]` в заголовке | Индикатор раскладки EN/RU для панели |
 | 6 | `numlock-local.patch` | свой, `[local]` в заголовке | Num Lock включён при запуске |
+| 7 | `dim-unfocused-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/dim-unfocused) `dim-unfocused-20260927.patch` (Dhruva Sambrani), перенесён на 0.9, `[local]` в заголовке | Затемнение неактивных окон |
+| 8 | `namedscratchpads-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/namedscratchpads) `namedscratchpads-0.8.patch` (nshan651), перенесён на 0.9 и дописан, `[local]` в заголовке | Scratchpad-окна по клавише |
 
 ### `gaps.patch`
 
@@ -43,6 +45,27 @@
 
 Почему на клавиатуре, а не на группе: wlroots при добавлении в группу переносит на клавиатуру только раскладку, а при каждом изменении модификаторов на клавиатуре копирует её состояние в группу. Num Lock, включённый только на группе, сбросился бы при первом нажатии Shift. Индикатор на клавиатуре wlroots зажигает сам, по состоянию xkb.
 
+
+### `dim-unfocused-local.patch`
+
+У каждого окна появляется прямоугольник `c->dimmer` цвета `unfocuseddim` (из `config.h`) поверх содержимого. Он включён, пока окно не в фокусе. `toggledimming` выключает затемнение для всех окон, `toggledimmingclient` — для окна в фокусе (поле `neverdim`, его же можно задать в `rules`). Поэтому в `Rule` новое поле `neverdim` между `isfloating` и `monitor`: правила в `config.h` без него не соберутся.
+
+Upstream-файл на 0.9 не ложится, перенесены три хунка:
+
+- `neverdim` добавлен в `Client` рядом с `was_tiled` из btrtile;
+- в `focusclient()` условие в 0.9 другое (`!exclusive_focus && !seat->drag`), снятие затемнения добавлено в него;
+- `xytonode()`: курсор «проходит» сквозь прямоугольники затемнения до окна под ними (иначе фокус мышью не работал бы на затемнённых окнах).
+
+### `namedscratchpads-local.patch`
+
+Поле `scratchkey` у окна и в `Rule` (последнее, после `monitor`). `togglescratch` ищет окно с ключом из первого элемента команды (`scratchpadcmd[0][0]`, у нас `'s'`). Нет такого окна — запускает команду без первого элемента (`spawnscratch`), есть — прячет (теги `0`) или показывает на текущих тегах. Ключ окну даёт правило в `config.h` по `app_id`.
+
+Отличия от upstream, кроме переноса на 0.9:
+
+- `scratchgeom()`: окно открывается и каждый раз показывается по центру монитора, 2/3 его рабочей области (без патча новое плавающее окно встаёт в левый верхний угол);
+- если scratchpad виден на другом мониторе, `togglescratch` переносит его на монитор в фокусе (`setmon`), а не прячет там.
+
+`focusortogglescratch` и `focusortogglematchingscratch` из upstream оставлены, но не привязаны к клавишам. Отсюда два `warning: defined but not used` при сборке, на результат они не влияют.
 ## Порядок и почему он важен
 
 Порядок задаёт список `patches` в `default.nix`. Каждый патч снят с дерева, где уже наложены предыдущие. Это видно по строкам `index` для `dwl.c` (проверено наложением на исходник dwl 0.9):
@@ -55,6 +78,8 @@ dwl 0.9          4cfd0fd
 + btrtile-local  30d8bd1   (в патче index a93e78a..30d8bd1)
 + kblayout-local 58c4a88   (в патче index 30d8bd1..58c4a88)
 + numlock-local  3401e93   (в патче index 58c4a88..3401e93)
++ dim-unfocused-local    eb4b87c   (в патче index 3401e93..eb4b87c)
++ namedscratchpads-local 5c90702   (в патче index eb4b87c..5c90702)
 ```
 
 - `btrtile-local.patch` правит `btrtile.h` и строки `dwl.c`, которые добавляет `btrtile.patch`, поэтому только после него.
@@ -80,7 +105,7 @@ dwl 0.9          4cfd0fd
    work=$(mktemp -d)
    cp -r "$src"/. "$work" && chmod -R u+w "$work" && cd "$work"
    git init -q && git add -A && git commit -qm upstream
-   for p in gaps keys-latin btrtile btrtile-local kblayout-local; do
+   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local; do
      patch -p1 --no-backup-if-mismatch < /etc/nixos/home/dwl/patches/$p.patch || { echo "FAILED: $p"; break; }
      git add -A && git commit -qm "$p"
    done
@@ -94,7 +119,7 @@ dwl 0.9          4cfd0fd
      git diff > /etc/nixos/home/dwl/patches/<имя>.patch
      ```
 
-     Строку описания `[local] …` в начале `btrtile-local.patch`, `kblayout-local.patch` и `numlock-local.patch` сохранить (`patch` пропускает текст перед первым `diff`). После этого `git commit -qam <имя>` и продолжить со следующего патча: все последующие снимаются с дерева, где уже лежит исправленный.
+     Строку описания `[local] …` в начале всех `*-local.patch` сохранить (`patch` пропускает текст перед первым `diff`). После этого `git commit -qam <имя>` и продолжить со следующего патча: все последующие снимаются с дерева, где уже лежит исправленный.
 
 4. Проверить сборку и тестовым вложенным dwl (см. [`../README.md`](../README.md#тест-без-выхода-из-сессии)), затем:
 
