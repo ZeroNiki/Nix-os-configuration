@@ -41,7 +41,7 @@ in
       mkdir = "mkdir -p";
       c = "clear";
       fetch = "fastfetch";
-      g = "gcc -Wall -Werror -Wextra -std=c11 -pedantic";
+      gw = "gcc -Wall -Werror -Wextra -std=c11 -pedantic";
       # y is the yazi wrapper below, not an alias
     };
 
