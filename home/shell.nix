@@ -41,6 +41,7 @@ in
       mkdir = "mkdir -p";
       c = "clear";
       fetch = "fastfetch";
+      g = "gcc -Wall -Werror -Wextra -std=c11 -pedantic";
       # y is the yazi wrapper below, not an alias
     };
 
@@ -174,16 +175,43 @@ in
       };
       modules = [
         "title"
-        { type = "os"; key = "os"; }
-        { type = "kernel"; key = "kernel"; }
-        { type = "uptime"; key = "uptime"; }
-        { type = "packages"; key = "pkgs"; }
-        { type = "wm"; key = "wm"; }
-        { type = "terminal"; key = "term"; }
-        { type = "shell"; key = "shell"; }
-        { type = "memory"; key = "memory"; }
+        {
+          type = "os";
+          key = "os";
+        }
+        {
+          type = "kernel";
+          key = "kernel";
+        }
+        {
+          type = "uptime";
+          key = "uptime";
+        }
+        {
+          type = "packages";
+          key = "pkgs";
+        }
+        {
+          type = "wm";
+          key = "wm";
+        }
+        {
+          type = "terminal";
+          key = "term";
+        }
+        {
+          type = "shell";
+          key = "shell";
+        }
+        {
+          type = "memory";
+          key = "memory";
+        }
         "break"
-        { type = "colors"; symbol = "circle"; }
+        {
+          type = "colors";
+          symbol = "circle";
+        }
       ];
     };
   };
