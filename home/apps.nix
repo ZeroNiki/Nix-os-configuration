@@ -1,5 +1,29 @@
 { lib, pkgs, ... }:
 
+let
+  # LearnHarness: not in nixpkgs, wrap the upstream AppImage in an FHS env.
+  # Built-in updater can't write to the store: bump version + hash by hand.
+  learnharness =
+    let
+      pname = "learnharness";
+      version = "0.7.0";
+      src = pkgs.fetchurl {
+        url = "https://github.com/amosblomqvist/learnharness/releases/download/v${version}/LearnHarness-${version}-x86_64.AppImage";
+        hash = "sha256-dyteBNOAy+inKnXb/yaa62pH9NRFJxGx2oBZqHIGdhM=";
+      };
+      contents = pkgs.appimageTools.extract { inherit pname version src; };
+    in
+    pkgs.appimageTools.wrapType2 {
+      inherit pname version src;
+      # .desktop + icon from the AppImage, so it shows up in the launcher
+      extraInstallCommands = ''
+        install -Dm444 ${contents}/learnharness.desktop $out/share/applications/learnharness.desktop
+        substituteInPlace $out/share/applications/learnharness.desktop \
+          --replace-fail 'Exec=AppRun' 'Exec=learnharness'
+        cp -r ${contents}/usr/share/icons $out/share/
+      '';
+    };
+in
 {
   # mpv-mpris: playerctl (media keys in home/dwl/config.h) controls mpv too
   programs.mpv = {
@@ -36,6 +60,7 @@
   xdg.configFile."mimeapps.list".force = true;
 
   home.packages = with pkgs; [
+    learnharness
     # --- GUI: work / study ---
     # firefox: programs.firefox in home/firefox/default.nix
     vesktop # Wayland-native Discord client
