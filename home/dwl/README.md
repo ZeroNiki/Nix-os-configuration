@@ -163,6 +163,8 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 
 Порядок в `layouts[]`: `[B]` btrtile (первый — значит, по умолчанию: на него указывает `monrules[]`), `[]=` tile, `><>` floating, `[M]` monocle.
 
+Во всех лейаутах окна плавно переезжают на новое место (`patches/animation-local.patch`), а новое окно вырастает из центра. Длительность и кривая задаются в `config.h`: `animation_duration` (220 мс) и `animation_curve`. Перетаскивание мышью, плавающие окна и закрытие не анимируются. Чтобы отключить анимацию, поставь `animation_duration = 1`.
+
 ### btrtile (`Win+W`)
 
 Бинарное дерево, как в bspwm (`patches/btrtile.patch` + `patches/btrtile-local.patch`). Настройки — в начале `config.h`:

@@ -39,6 +39,9 @@ let
       ./patches/namedscratchpads-local.patch
       # size for floating windows in rules[] (w, h in config.h)
       ./patches/floatgeom-local.patch
+      # windows slide to their new place (dwl-patches animation, ported),
+      # duration and curve in config.h
+      ./patches/animation-local.patch
     ];
   });
 

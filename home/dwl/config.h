@@ -9,6 +9,10 @@ static const int bypass_surface_visibility = 0;  /* 1 means idle inhibitors will
 static const unsigned int borderpx         = 2;  /* border pixel of windows */
 static const int gappx                     = 8;  /* gap between windows and screen edges (patches/gaps.patch) */
 static const unsigned int snap             = 32; /* snap pixel */
+/* tiled windows slide to their new place (patches/animation-local.patch);
+ * mouse moves and floating windows are not animated */
+static const unsigned int animation_duration = 220; /* ms */
+static const float animation_curve[4]      = {0.0f, 0.85f, 0.2f, 1.0f}; /* cubic-bezier x1, y1, x2, y2: fast start, soft stop */
 /* Everforest Dark Medium: 0x@<key>@ff, <key> from theme/everforest.nix,
  * filled in by default.nix before the build */
 static const float rootcolor[]             = COLOR(0x@bgDim@ff);

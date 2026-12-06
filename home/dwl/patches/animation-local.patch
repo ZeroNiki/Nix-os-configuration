@@ -1,0 +1,245 @@
+[local] dwl-patches animation (Pi66) ported onto the patches above: tiled windows slide and resize along a cubic-bezier curve, a new one grows from half its size. Changes from upstream: the dim-unfocused veil follows the animation, a commit no longer restarts it, XWayland's client_set_size returns 0, the tile() hunk is dropped (resize() covers new windows for every layout). Settings in config.h.
+
+diff --git a/client.h b/client.h
+index 018bf9f..57bb47d 100644
+--- a/client.h
++++ b/client.h
+@@ -371,19 +371,20 @@ client_set_scale(struct wlr_surface *s, float scale)
+ 	wlr_surface_set_preferred_buffer_scale(s, (int32_t)ceilf(scale));
+ }
+ 
+-static inline void
++static inline uint32_t
+ client_set_size(Client *c, uint32_t width, uint32_t height)
+ {
+ #ifdef XWAYLAND
+ 	if (client_is_x11(c)) {
+ 		wlr_xwayland_surface_configure(c->surface.xwayland,
+ 				c->geom.x + c->bw, c->geom.y + c->bw, width, height);
+-		return;
++		return 0;
+ 	}
+ #endif
+-	if ((int32_t)width != c->surface.xdg->toplevel->current.width
+-			|| (int32_t)height != c->surface.xdg->toplevel->current.height)
+-		wlr_xdg_toplevel_set_size(c->surface.xdg->toplevel, (int32_t)width, (int32_t)height);
++	if ((int32_t)width == c->surface.xdg->toplevel->current.width
++			&& (int32_t)height == c->surface.xdg->toplevel->current.height)
++		return 0;
++	return wlr_xdg_toplevel_set_size(c->surface.xdg->toplevel, (int32_t)width, (int32_t)height);
+ }
+ 
+ static inline void
+diff --git a/dwl.c b/dwl.c
+index 11902de..b2336e9 100644
+--- a/dwl.c
++++ b/dwl.c
+@@ -165,6 +165,12 @@ typedef struct {
+ 	int isfloating, isurgent, isfullscreen, was_tiled, neverdim;
+ 	char scratchkey;
+ 	LayoutNode *node;
++
++	/* animation: anim_cur is what is drawn, moving from anim_from to anim_to
++	 * (the real geom); serial is the size configure the client hasn't acked yet */
++	struct wlr_box anim_from, anim_to, anim_cur;
++	uint32_t anim_start, serial;
++	int animating;
+ } Client;
+ 
+ typedef struct {
+@@ -270,6 +276,10 @@ typedef struct {
+ } SessionLock;
+ 
+ /* function declarations */
++static uint32_t animation_now_ms(void);
++static float animation_bezier(float t);
++static int animation_tick(void *data);
++static void animation_apply(Client *c, struct wlr_box g);
+ static void applybounds(Client *c, struct wlr_box *bbox);
+ static void applyrules(Client *c);
+ static void arrange(Monitor *m);
+@@ -399,6 +409,7 @@ static void xytonode(double x, double y, struct wlr_surface **psurface,
+ static void zoom(const Arg *arg);
+ 
+ /* variables */
++static struct wl_event_source *animation_timer;
+ static pid_t child_pid = -1;
+ static int locked;
+ static void *exclusive_focus;
+@@ -513,6 +524,88 @@ static struct wlr_xwayland *xwayland;
+ #include "ime.h"
+ 
+ /* function implementations */
++uint32_t
++animation_now_ms(void)
++{
++	struct timespec t;
++
++	clock_gettime(CLOCK_MONOTONIC, &t);
++	return t.tv_sec * 1000 + t.tv_nsec / 1000000;
++}
++
++float
++animation_bezier(float t)
++{
++	float x1 = animation_curve[0], y1 = animation_curve[1];
++	float x2 = animation_curve[2], y2 = animation_curve[3];
++	float lo = 0, hi = 1, s = t, x;
++	int i;
++
++	for (i = 0; i < 20; i++) {
++		x = 3*(1-s)*(1-s)*s*x1 + 3*(1-s)*s*s*x2 + s*s*s;
++		if (x < t)
++			lo = s;
++		else
++			hi = s;
++		s = (lo + hi) / 2;
++	}
++	return 3*(1-s)*(1-s)*s*y1 + 3*(1-s)*s*s*y2 + s*s*s;
++}
++
++int
++animation_tick(void *data)
++{
++	Client *c;
++	float t, p;
++	int more = 0;
++
++	wl_list_for_each(c, &clients, link) {
++		if (!c->animating)
++			continue;
++		t = (animation_now_ms() - c->anim_start) / (float)animation_duration;
++		if (t >= 1) {
++			t = 1;
++			c->animating = 0;
++		}
++		p = animation_bezier(t);
++		c->anim_cur.x      = (int)(c->anim_from.x      + (c->anim_to.x      - c->anim_from.x)      * p);
++		c->anim_cur.y      = (int)(c->anim_from.y      + (c->anim_to.y      - c->anim_from.y)      * p);
++		c->anim_cur.width  = (int)(c->anim_from.width  + (c->anim_to.width  - c->anim_from.width)  * p);
++		c->anim_cur.height = (int)(c->anim_from.height + (c->anim_to.height - c->anim_from.height) * p);
++
++		animation_apply(c, c->anim_cur);
++		more |= c->animating;
++	}
++	if (more)
++		wl_event_source_timer_update(animation_timer, 16);
++	return 0;
++}
++
++void
++animation_apply(Client *c, struct wlr_box g)
++{
++	struct wlr_box clip, save = c->geom;
++
++	c->geom = g;
++
++	wlr_scene_node_set_position(&c->scene->node, c->geom.x, c->geom.y);
++	wlr_scene_node_set_position(&c->scene_surface->node, c->bw, c->bw);
++	wlr_scene_rect_set_size(c->border[0], c->geom.width, c->bw);
++	wlr_scene_rect_set_size(c->border[1], c->geom.width, c->bw);
++	wlr_scene_rect_set_size(c->border[2], c->bw, c->geom.height - 2 * c->bw);
++	wlr_scene_rect_set_size(c->border[3], c->bw, c->geom.height - 2 * c->bw);
++	wlr_scene_node_set_position(&c->border[1]->node, 0, c->geom.height - c->bw);
++	wlr_scene_node_set_position(&c->border[2]->node, 0, c->bw);
++	wlr_scene_node_set_position(&c->border[3]->node, c->geom.width - c->bw, c->bw);
++	wlr_scene_rect_set_size(c->dimmer, c->geom.width - 2 * c->bw, c->geom.height - 2 * c->bw);
++	wlr_scene_node_set_position(&c->dimmer->node, c->bw, c->bw);
++
++	client_get_clip(c, &clip);
++	wlr_scene_subsurface_tree_set_clip(&c->scene_surface->node, &clip);
++
++	c->geom = save;
++}
++
+ void
+ applybounds(Client *c, struct wlr_box *bbox)
+ {
+@@ -2597,12 +2690,18 @@ rendermon(struct wl_listener *listener, void *data)
+ 	 * generally at the output's refresh rate (e.g. 60Hz). */
+ 	Monitor *m = wl_container_of(listener, m, frame);
+ 	struct timespec now;
++	Client *c;
+ 
+ 	if (!wlr_scene_output_needs_frame(m->scene_output)) {
+ 		return;
+ 	}
++	/* hold the frame until tiled clients have drawn at their new size */
++	wl_list_for_each(c, &clients, link)
++		if (c->serial && !c->isfloating && client_is_rendered_on_mon(c, m) && !client_is_stopped(c))
++			goto skip;
+ 
+ 	wlr_scene_output_commit(m->scene_output, NULL);
++skip:
+ 	clock_gettime(CLOCK_MONOTONIC, &now);
+ 	wlr_scene_output_send_frame_done(m->scene_output, &now);
+ }
+@@ -2640,7 +2739,6 @@ void
+ resize(Client *c, struct wlr_box geo, int interact)
+ {
+ 	struct wlr_box *bbox;
+-	struct wlr_box clip;
+ 
+ 	if (!c->mon || !client_surface(c)->mapped)
+ 		return;
+@@ -2651,22 +2749,37 @@ resize(Client *c, struct wlr_box geo, int interact)
+ 	c->geom = geo;
+ 	applybounds(c, bbox);
+ 
+-	/* Update scene-graph, including borders and dimmer*/
+-	wlr_scene_node_set_position(&c->scene->node, c->geom.x, c->geom.y);
+-	wlr_scene_node_set_position(&c->scene_surface->node, c->bw, c->bw);
+-	wlr_scene_rect_set_size(c->border[0], c->geom.width, c->bw);
+-	wlr_scene_rect_set_size(c->border[1], c->geom.width, c->bw);
+-	wlr_scene_rect_set_size(c->border[2], c->bw, c->geom.height - 2 * c->bw);
+-	wlr_scene_rect_set_size(c->border[3], c->bw, c->geom.height - 2 * c->bw);
+-	wlr_scene_node_set_position(&c->border[1]->node, 0, c->geom.height - c->bw);
+-	wlr_scene_node_set_position(&c->border[2]->node, 0, c->bw);
+-	wlr_scene_node_set_position(&c->border[3]->node, c->geom.width - c->bw, c->bw);
+-	wlr_scene_rect_set_size(c->dimmer, c->geom.width - 2*c->bw, c-> geom.height - 2*c->bw);
+-	wlr_scene_node_set_position(&c->dimmer->node, c->bw, c->bw);
++	c->serial = client_set_size(c, c->geom.width - 2 * c->bw, c->geom.height - 2 * c->bw);
+ 
+-	client_set_size(c, c->geom.width - 2 * c->bw, c->geom.height - 2 * c->bw);
+-	client_get_clip(c, &clip);
+-	wlr_scene_subsurface_tree_set_clip(&c->scene_surface->node, &clip);
++	/* mouse move/resize and floating windows: no animation */
++	if (interact) {
++		c->animating = 0;
++		c->anim_cur = c->geom;
++		animation_apply(c, c->geom);
++		return;
++	}
++
++	/* resize() runs on every commit of the client: don't restart an
++	 * animation that already heads there, nor start one to where it is */
++	if (wlr_box_equal(c->animating ? &c->anim_to : &c->anim_cur, &c->geom)) {
++		if (!c->animating)
++			animation_apply(c, c->geom);
++		return;
++	}
++
++	/* a new window grows from half its size around its center */
++	if (!c->animating && c->anim_cur.width == 0) {
++		c->anim_cur.width  = c->geom.width  / 2;
++		c->anim_cur.height = c->geom.height / 2;
++		c->anim_cur.x = c->geom.x + (c->geom.width  - c->anim_cur.width)  / 2;
++		c->anim_cur.y = c->geom.y + (c->geom.height - c->anim_cur.height) / 2;
++	}
++
++	c->anim_from  = c->anim_cur;
++	c->anim_to    = c->geom;
++	c->anim_start = animation_now_ms();
++	c->animating  = 1;
++	wl_event_source_timer_update(animation_timer, 1);
+ }
+ 
+ void
+@@ -2892,6 +3005,7 @@ setup(void)
+ 	 * clients from the Unix socket, managing Wayland globals, and so on. */
+ 	dpy = wl_display_create();
+ 	event_loop = wl_display_get_event_loop(dpy);
++	animation_timer = wl_event_loop_add_timer(event_loop, animation_tick, NULL);
+ 
+ 	/* The backend is a wlroots feature which abstracts the underlying input and
+ 	 * output hardware. The autocreate option will choose the most suitable

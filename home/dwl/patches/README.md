@@ -15,6 +15,7 @@
 | 7 | `dim-unfocused-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/dim-unfocused) `dim-unfocused-20260927.patch` (Dhruva Sambrani), перенесён на 0.9, `[local]` в заголовке | Затемнение неактивных окон |
 | 8 | `namedscratchpads-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/namedscratchpads) `namedscratchpads-0.8.patch` (nshan651), перенесён на 0.9 и дописан, `[local]` в заголовке | Scratchpad-окна по клавише |
 | 9 | `floatgeom-local.patch` | свой, `[local]` в заголовке | Размер плавающих окон в `rules[]` |
+| 10 | `animation-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/animation) `animation-0.9.patch` (Pi66), перенесён и исправлен, `[local]` в заголовке | Анимация перемещения и открытия окон |
 
 ### `gaps.patch`
 
@@ -71,6 +72,18 @@ Upstream-файл на 0.9 не ложится, перенесены три ху
 ### `floatgeom-local.patch`
 
 Поля `w` и `h` в `Rule` (после `scratchkey`): размер в долях рабочей области монитора (`m->w`). `applyrules()` запоминает их из последнего подошедшего правила; если окно в итоге плавающее и оба больше `0`, оно открывается этого размера по центру монитора. `0` — размер, который просит клиент, как без патча. Scratchpad по-прежнему берёт `scratchgeom()`. Правила без этих полей в `config.h` тоже собираются: недостающие поля C заполняет нулями.
+
+### `animation-local.patch`
+
+`resize()` больше не ставит окно на место сразу. Она запоминает цель (`anim_to`), а таймер `animation_tick` примерно раз в 16 мс сдвигает рисуемую рамку `anim_cur` от `anim_from` к цели по кривой cubic-bezier. Сам клиент сразу получает итоговый размер, анимируются только положение, рамка, обрезка и вуаль `dim-unfocused`. Новое окно начинает с половины своего размера вокруг центра. При `interact` (перетаскивание мышью, плавающие окна) анимации нет. `rendermon()` придерживает кадр, пока плиточное окно не нарисовалось в новом размере (`serial` из `client_set_size`).
+
+Отличия от upstream:
+- вуаль `dim-unfocused` (`c->dimmer`) меняет размер вместе с анимацией;
+- `resize()` вызывается на каждый commit клиента (`commitnotify`). Upstream при этом перезапускал анимацию, у видео и прокрутки это происходило каждый кадр. Здесь `wlr_box_equal()` пропускает перезапуск, если цель не изменилась;
+- в ветке XWayland `client_set_size` возвращает `0`: в upstream там был `return;` без значения;
+- хунк для `tile()` и поле `status` (`CliOpening`) убраны. Рост нового окна из центра делает `resize()` в любом лейауте, включая btrtile.
+
+Настройки `animation_duration` (220 мс) и `animation_curve` лежат в `config.h`.
 ## Порядок и почему он важен
 
 Порядок задаёт список `patches` в `default.nix`. Каждый патч снят с дерева, где уже наложены предыдущие. Это видно по строкам `index` для `dwl.c` (проверено наложением на исходник dwl 0.9):
@@ -86,6 +99,7 @@ dwl 0.9          4cfd0fd
 + dim-unfocused-local    eb4b87c   (в патче index 3401e93..eb4b87c)
 + namedscratchpads-local 5c90702   (в патче index eb4b87c..5c90702)
 + floatgeom-local        11902de   (в патче index 5c90702..11902de)
++ animation-local        b2336e9   (в патче index 11902de..b2336e9)
 ```
 
 - `btrtile-local.patch` правит `btrtile.h` и строки `dwl.c`, которые добавляет `btrtile.patch`, поэтому только после него.
@@ -111,7 +125,7 @@ dwl 0.9          4cfd0fd
    work=$(mktemp -d)
    cp -r "$src"/. "$work" && chmod -R u+w "$work" && cd "$work"
    git init -q && git add -A && git commit -qm upstream
-   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local floatgeom-local; do
+   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local floatgeom-local animation-local; do
      patch -p1 --no-backup-if-mismatch < /etc/nixos/home/dwl/patches/$p.patch || { echo "FAILED: $p"; break; }
      git add -A && git commit -qm "$p"
    done
