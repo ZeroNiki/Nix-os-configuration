@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # The same branch, locked separately: packages that must be newer than
+    # the main nixpkgs while it is held back (linux-zen 7.3, see the overlay
+    # below). Moves on its own: `nix flake update nixpkgs-latest`.
+    nixpkgs-latest.url = "github:NixOS/nixpkgs/nixos-unstable";
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -15,10 +20,17 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # One base16 palette and font set for the programs it supports,
+    # see modules/desktop/stylix.nix and home/stylix.nix
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    { nixpkgs, home-manager, nix-index-database, ... }:
+    { nixpkgs, nixpkgs-latest, home-manager, nix-index-database, stylix, ... }:
     let
       system = "x86_64-linux";
       username = "nellaror";
@@ -37,6 +49,15 @@
           ./hosts/system/hardware-configuration.nix
           ./modules/hardware/nvidia.nix
           ./modules/desktop/dwl.nix
+          {
+            # Vesktop's Vencord refuses old Vesktop builds and Discord's
+            # client breaks under them; take it from nixpkgs-latest
+            nixpkgs.overlays = [
+              (_: _: { inherit (nixpkgs-latest.legacyPackages.${system}) vesktop; })
+            ];
+          }
+          stylix.nixosModules.stylix
+          ./modules/desktop/stylix.nix
 
           home-manager.nixosModules.home-manager
           {

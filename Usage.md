@@ -73,6 +73,7 @@ cp -a /.snapshots/home.20261031T1200/nellaror/notes.md ~/
 | Панель (`dwl-status`), power-меню, автоблокировка (swayidle), swaylock, fuzzel, запуск сессии | `home/dwl/default.nix` |
 | Уведомления, терминал, обои, мониторы (kanshi), ночной режим, cliphist, playerctld | `home/desktop/common.nix` |
 | Палитра Everforest, моноширинный шрифт | `theme/everforest.nix`, `theme/font.nix` (в модули — аргументами `theme`, `font` из `flake.nix`; `config.h` берёт цвета через заглушки `@ключ@`) |
+| Какие программы тематизирует Stylix, base16-схема | `home/stylix.nix`, `modules/desktop/stylix.nix` |
 | Экран входа, порталы, polkit-агент, переменные Wayland | `modules/desktop/dwl.nix` |
 
 ## Игры на NVIDIA

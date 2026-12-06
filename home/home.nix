@@ -9,6 +9,7 @@
     ./dwl # dwl + bar (dwlb) + launcher theme, see home/dwl/default.nix
     ./firefox # programs.firefox + the start page, see home/firefox/default.nix
     ./claude # Claude Code: CLAUDE.md, skills, commands, hooks, settings
+    ./stylix.nix # which programs Stylix themes, see modules/desktop/stylix.nix
   ];
 
   home.username = username;

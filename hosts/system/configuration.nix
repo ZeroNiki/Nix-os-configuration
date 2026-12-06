@@ -185,9 +185,8 @@
     nerd-fonts.terminess-ttf # previous monospace, kept for a quick rollback
     nerd-fonts.jetbrains-mono # older monospace, kept for a quick rollback
   ];
-  # what programs get when they ask for plain "monospace" (Firefox, GTK, ...);
-  # sans-serif and serif stay at the defaults
-  fonts.fontconfig.defaultFonts.monospace = [ font.mono ];
+  # what programs get when they ask for plain "monospace" (Firefox, GTK, ...)
+  # is set by Stylix's fontconfig target, see modules/desktop/stylix.nix
 
   # --- Security ---
   security.polkit.enable = true;

@@ -19,7 +19,8 @@ Flake с конфигурацией NixOS для ноутбука Gigabyte (Inte
 
 ## Устройство flake
 
-- **inputs:** `nixpkgs` (`nixos-unstable`), `home-manager` и `nix-index-database` (оба с `inputs.nixpkgs.follows = "nixpkgs"`, то есть на той же ревизии nixpkgs). Версии зафиксированы в `flake.lock`.
+- **inputs:** `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database` и `stylix` (все с `inputs.nixpkgs.follows = "nixpkgs"`, то есть на той же ревизии nixpkgs).
+- **`nixpkgs-latest`** — та же ветка `nixos-unstable`, но с отдельной записью в `flake.lock`: из неё overlay во `flake.nix` берёт пакеты, которым нужна версия новее основного `nixpkgs`, пока тот придержан (сейчас только `vesktop`: новый Vencord отказывается работать со старым Vesktop). Обновляется отдельно: `nix flake update nixpkgs-latest`. Версии зафиксированы в `flake.lock`.
 - **outputs:** только `nixosConfigurations.gigabyte-nixos` (имя совпадает с hostname, поэтому `nh` и `nixos-rebuild` находят её без `#…`).
 - `flake.nix` один раз задаёт `username = "nellaror"` и импортирует палитру и шрифт из [`theme/`](theme/README.md); все три передаются во все модули аргументами (`username`, `theme`, `font`) через `specialArgs` (системные) и `home-manager.extraSpecialArgs` (Home Manager). Модули не импортируют тему по относительным путям.
 - Home Manager подключён модулем NixOS, а не отдельной командой: `home-manager.useGlobalPkgs` (тот же `pkgs`, что у системы, с `allowUnfree`), `useUserPackages` (пакеты пользователя в `/etc/profiles/per-user/nellaror`), `backupFileExtension = "hm-bak"`. Пересобирается вместе с системой одной командой (`nh os switch`). Модуль Home Manager из `nix-index-database` подключён через `home-manager.sharedModules`.
@@ -33,6 +34,7 @@ flake.nix                                 theme/everforest.nix, theme/font.nix �
    ├─ hosts/system/hardware-configuration.nix  диски, initrd
    ├─ modules/hardware/nvidia.nix           Intel + NVIDIA (PRIME offload)
    ├─ modules/desktop/dwl.nix               greetd, сессия dwl, polkit, порталы
+   ├─ modules/desktop/stylix.nix            Stylix (+ stylix.nixosModules.stylix): палитра base16, шрифты, TTY, GTK, Qt
    └─ home-manager.users.nellaror = home/home.nix   git, xdg (+ nix-index-database.homeModules.nix-index)
       ├─ home/shell.nix                     zsh, starship, fzf, zoxide, comma, bat, lsd, yazi, fastfetch, CLI-утилиты
       ├─ home/dev.nix                       nvim из ~/.dotfiles, LSP и форматтеры, языки, kubectl/helm/terraform
@@ -41,7 +43,8 @@ flake.nix                                 theme/everforest.nix, theme/font.nix �
       ├─ home/dwl/default.nix               dwl + патчи, dwlb, dwl-status, powermenu, запуск сессии, swaylock, swayidle, fuzzel
       │  ├─ home/dwl/config.h               цвета — заглушки @ключ@ из theme
       │  └─ home/dwl/patches/*.patch
-      └─ home/firefox/default.nix           programs.firefox, стартовая страница
+      ├─ home/firefox/default.nix           programs.firefox, стартовая страница
+      └─ home/stylix.nix                    какие программы тематизирует Stylix (ghostty, mako, fuzzel, swaylock, bat, fzf, yazi, …)
 ```
 
 ## Документация

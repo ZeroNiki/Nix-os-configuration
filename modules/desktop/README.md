@@ -2,6 +2,8 @@
 
 `dwl.nix` — то, что для dwl нужно настроить на уровне системы: экран входа (greetd + tuigreet), запись сессии dwl, polkit-агент, gnome-keyring и dconf, PAM для swaylock, XDG-порталы и переменные окружения Wayland. Сам dwl, панель и скрипты запуска — пользовательские пакеты в [`home/dwl`](../../home/dwl/README.md).
 
+`stylix.nix` — системная часть [Stylix](../../theme/README.md#stylix): схема base16 из `theme/everforest.nix`, шрифты и target `console`, `fontconfig`, `font-packages`, `gtk`, `qt`.
+
 ## Экран входа: greetd + tuigreet
 
 `services.greetd` запускает `tuigreet` от пользователя `greeter`. Выбран вместо sddm: один маленький бинарник с текстовым интерфейсом, без Qt.

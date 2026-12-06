@@ -19,13 +19,10 @@
     settings = {
       default-timeout = 5000;
       font = "${font.mono} 22px"; # pango: px, not pt, to stay on the 11 px grid
-      background-color = "#${theme.bg0}";
-      text-color = "#${theme.fg}";
-      border-color = "#${theme.green}";
-      progress-color = "over #${theme.bg2}";
-      "urgency=critical" = {
-        border-color = "#${theme.red}";
-      };
+      # colors from Stylix (home/stylix.nix), but the border stays the
+      # green accent instead of its blue and the progress bar a shade darker
+      border-color = lib.mkForce "#${theme.green}";
+      progress-color = lib.mkForce "over #${theme.bg2}";
       # sections are sorted by name, the second one comes later and wins
       "mode=do-not-disturb".invisible = 1;
       "mode=do-not-disturb urgency=critical".invisible = 0;
@@ -35,16 +32,13 @@
   # --- Terminal ---
   # ghostty kept as the single terminal; kitty/tabby/termius dropped
   # (duplicated terminal/SSH-client functionality).
-  # Settings carried over from ~/.dotfiles/.config/ghostty/config (minus its
-  # `theme` line). Ghostty ships no Everforest Dark *Medium*, so the
-  # built-in Dark Hard is used with its background swapped for bg0.
+  # Settings carried over from ~/.dotfiles/.config/ghostty/config. Colors
+  # come from Stylix (home/stylix.nix): a "stylix" theme with the 16 ANSI
+  # colors of theme/everforest.nix; the font is set here, in px.
   programs.ghostty = {
     enable = true;
     enableZshIntegration = true;
     settings = {
-      theme = "Everforest Dark Hard";
-      background = "#${theme.bg0}";
-
       font-family = font.mono;
       font-size = 16.5; # pt at 96 dpi: 22 px, 2x Departure Mono's 11 px grid
       font-style = "Regular";

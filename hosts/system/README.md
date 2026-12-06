@@ -111,9 +111,9 @@ vagrant init generic/debian12 && vagrant up   # VM в libvirt
 
 ### Шрифты
 
-`noto-fonts`, `noto-fonts-cjk-sans`, `noto-fonts-color-emoji`, `nerd-fonts.terminess-ttf` (`Terminess Nerd Font` — Terminus с иконками Nerd Font: терминал, панель, лаунчер, блокировка, уведомления, стартовая страница Firefox), `nerd-fonts.jetbrains-mono` (прежний моноширинный, оставлен для отката).
+`noto-fonts`, `noto-fonts-cjk-sans`, `noto-fonts-color-emoji`, `nerd-fonts.departure-mono` (`DepartureMono Nerd Font` — пиксельный шрифт с кириллицей и иконками Nerd Font: терминал, панель, лаунчер, блокировка, уведомления, стартовая страница Firefox), `nerd-fonts.terminess-ttf` и `nerd-fonts.jetbrains-mono` (прежние моноширинные, оставлены для отката).
 
-- `fonts.fontconfig.defaultFonts.monospace = [ "Terminess Nerd Font" ]` — его получают программы, которые просят просто `monospace` (моноширинный текст в Firefox, GTK). Обычный (`sans-serif`) и с засечками (`serif`) не менялись.
+- `fonts.fontconfig.defaultFonts` ставит Stylix ([`modules/desktop/stylix.nix`](../../modules/desktop/stylix.nix)): `monospace` — `DepartureMono Nerd Font` (его получают программы, которые просят просто `monospace`: моноширинный текст в Firefox, GTK), `sans-serif` и `serif` — DejaVu, эмодзи — Noto Color Emoji.
 - TTY и tuigreet на нём: `console.font = "ter-v24n"` из `pkgs.terminus_font` (PSF-версия Terminus, 12×24 px: 160×50 символов на экране ноутбука), `console.earlySetup = true` — шрифт ставится ещё в initrd.
 
 Имя шрифта задано один раз в [`theme/font.nix`](../../theme/README.md#шрифт); `flake.nix` передаёт его сюда и в модули Home Manager аргументом `font`.

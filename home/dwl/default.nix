@@ -557,39 +557,27 @@ in
       indicator-caps-lock = true;
       indicator-radius = 110;
       indicator-thickness = 7;
-      line-uses-inside = true;
-      separator-color = "00000000";
       ignore-empty-password = true;
       show-failed-attempts = true;
 
-      color = c.bg;
-      inside-color = c.bg;
-      inside-clear-color = c.bg;
-      inside-ver-color = c.bg;
-      inside-wrong-color = c.bg;
-      inside-caps-lock-color = c.bg;
+      # Stylix (home/stylix.nix) sets the background, the ring, the
+      # verify/wrong rings and the key highlight. Overridden here: Stylix
+      # paints clearing red, Caps Lock in the ring color and all text in fg.
+      ring-clear-color = lib.mkForce c.dim;
+      ring-caps-lock-color = lib.mkForce c.warn;
+      text-ver-color = lib.mkForce c.accent;
+      text-wrong-color = lib.mkForce c.urgent;
+      text-caps-lock-color = lib.mkForce c.warn;
 
-      ring-color = c.bgAlt;
-      ring-clear-color = c.dim;
-      ring-ver-color = c.accent;
-      ring-wrong-color = c.urgent;
-      ring-caps-lock-color = c.warn;
-
-      key-hl-color = c.accent;
+      # not set by Stylix
       bs-hl-color = c.urgent;
       caps-lock-key-hl-color = c.warn;
       caps-lock-bs-hl-color = c.urgent;
 
-      text-color = c.fg;
-      text-clear-color = c.fg;
-      text-ver-color = c.accent;
-      text-wrong-color = c.urgent;
-      text-caps-lock-color = c.warn;
-
-      # us/ru indicator under the ring
-      layout-bg-color = "00000000";
-      layout-border-color = "00000000";
-      layout-text-color = c.dim;
+      # us/ru indicator under the ring: no box, dimmed text
+      layout-bg-color = lib.mkForce "00000000";
+      layout-border-color = lib.mkForce "00000000";
+      layout-text-color = lib.mkForce c.dim;
     };
   };
 
@@ -662,15 +650,12 @@ in
         vertical-pad = 12;
         inner-pad = 6;
       };
-      colors = {
-        background = "${c.bg}ff";
-        text = "${c.fg}ff";
+      # colors from Stylix (home/stylix.nix); the accent stays green
+      # (Stylix: white prompt, yellow matches, blue border), selection bg1
+      colors = lib.mapAttrs (_: lib.mkForce) {
         prompt = "${c.accent}ff";
-        placeholder = "${c.dim}ff";
-        input = "${c.fg}ff";
         match = "${c.accent}ff";
         selection = "${c.bgAlt}ff";
-        selection-text = "${c.fg}ff";
         selection-match = "${c.accent}ff";
         border = "${c.accent}ff";
       };

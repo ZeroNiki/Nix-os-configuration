@@ -35,12 +35,12 @@ makoctl mode          # текущие режимы
 
 `programs.ghostty` с `enableZshIntegration`. Единственный терминал в системе: `Win+Enter`, клик по блоку сети на панели (`ghostty -e nmtui`), `terminal` в fuzzel.
 
-- Тема — встроенная `Everforest Dark Hard`, фон заменён на `bg0` (Everforest Dark Medium в ghostty нет). Остальные цвета терминала — из темы ghostty, не из `everforest.nix`.
-- `Terminess Nerd Font`, 18 pt (= 24 px при 96 dpi, по которым ghostty считает размер), отступы 12 px, мигающий блочный курсор, курсор мыши прячется при наборе, 10000 строк истории, закрытие без подтверждения.
+- Цвета — тема `stylix`, её пишет Stylix (`home/stylix.nix`): фон, текст и 16 ANSI-цветов из `theme/everforest.nix` (см. [`theme`](../../theme/README.md#stylix)).
+- `DepartureMono Nerd Font`, 16.5 pt (= 22 px при 96 dpi, по которым ghostty считает размер; шрифт Stylix здесь отключён), отступы 12 px, мигающий блочный курсор, курсор мыши прячется при наборе, 10000 строк истории, закрытие без подтверждения.
 - `shell-integration-features = "cursor,sudo,title,ssh-env,ssh-terminfo"`. `ssh-terminfo` при первом `ssh` на хост ставит туда terminfo `xterm-ghostty`, `ssh-env` подставляет `TERM=xterm-256color`, если поставить не вышло. Поэтому `TERM` в zsh больше не переопределяется (см. [`../README.md`](../README.md#zsh)).
 - Переход между сплитами: `Alt+H` / `Alt+J` / `Alt+K` / `Alt+L` (влево / вниз / вверх / вправо).
 
-Настройки перенесены из `~/.dotfiles/.config/ghostty/config` без строки `theme`, сам файл из dotfiles не используется: `~/.config/ghostty/config` генерирует Home Manager.
+Настройки перенесены из `~/.dotfiles/.config/ghostty/config` (тема теперь от Stylix), сам файл из dotfiles не используется: `~/.config/ghostty/config` генерирует Home Manager.
 
 ## История буфера обмена: cliphist
 
