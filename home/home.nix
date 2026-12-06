@@ -34,7 +34,7 @@
   # --- Dotfiles ---
   # Home Manager generates and owns the configs of the programs enabled here,
   # in shell.nix, dev.nix, apps.nix, desktop/common.nix and dwl/default.nix:
-  # zsh (.zshrc), git, delta, fzf, zoxide, starship, bat, lsd, htop, yazi,
+  # zsh (.zshrc), git, delta, fzf, zoxide, starship, bat, lsd, btop, yazi,
   # fastfetch, mpv, Firefox policies (not the profile), mimeapps.list, mako,
   # ghostty, swaylock, swayidle and fuzzel. dwl has no config file, its
   # config.h is compiled in. Only nvim comes from ~/.dotfiles, as an

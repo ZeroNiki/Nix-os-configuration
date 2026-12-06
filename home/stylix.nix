@@ -27,6 +27,7 @@
     };
 
     bat.enable = true;
+    btop.enable = true;
     fzf.enable = true;
     yazi.enable = true;
     starship.enable = true; # palette for the ANSI names in home/shell.nix

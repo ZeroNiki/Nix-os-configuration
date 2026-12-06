@@ -5,7 +5,7 @@
 | Путь | Что там | README |
 |---|---|---|
 | `home.nix` | `imports`, имя и каталог пользователя, `stateVersion`, git + delta, `xdg.enable` | этот |
-| `shell.nix` | zsh, starship, fzf, zoxide, comma, bat, lsd, htop, yazi, fastfetch, CLI-утилиты | этот |
+| `shell.nix` | zsh, starship, fzf, zoxide, comma, bat, lsd, btop, yazi, fastfetch, CLI-утилиты | этот |
 | `dev.nix` | конфиг nvim из `~/.dotfiles`, LSP и форматтеры, сборка плагинов, языки, kubectl/helm/terraform, `PATH` для pipx, провайдер vagrant | этот |
 | `apps.nix` | mpv, программы по умолчанию (`xdg.mimeApps`), GUI- и TUI-программы, игры | этот |
 | `desktop/common.nix` | mako, ghostty, cliphist, wpaperd, kanshi, wlsunset, playerctld, утилиты Wayland | [`desktop/README.md`](desktop/README.md) |
@@ -64,7 +64,8 @@ git и delta — в `home.nix`, остальное — в `shell.nix`.
 | `nix-index` + `comma` | `, <команда>` — запустить программу из nixpkgs без установки; на неизвестную команду zsh подсказывает, в каком пакете она есть. База готовая, из input `nix-index-database` (обновляется вместе с `flake.lock`), локально ничего не индексируется |
 | `bat` | замена `cat` (алиас) |
 | `lsd` | `enableZshIntegration = false`: её алиасы `ls`/`ll`/`la`/`lt` конфликтуют с алиасами выше |
-| `htop`, `tmux` | с настройками по умолчанию |
+| `btop` | тема от Stylix (`home/stylix.nix`), остальное по умолчанию |
+| `tmux` | с настройками по умолчанию |
 | `yazi` | файловый менеджер, обёртка `y` |
 | `fastfetch` | маленький логотип NixOS, ключи `os`, `kernel`, `uptime`, `pkgs`, `wm`, `term`, `shell`, `memory`, цвета ANSI (красит тема терминала) |
 

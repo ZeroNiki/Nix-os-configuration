@@ -142,7 +142,7 @@ in
     # the ones ported from the old .zshrc in programs.zsh.shellAliases
     enableZshIntegration = false;
   };
-  programs.htop.enable = true;
+  programs.btop.enable = true;
   programs.yazi = {
     enable = true;
     # `y` opens yazi and cd's into the last directory on exit
