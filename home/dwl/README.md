@@ -199,13 +199,14 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 
 ### Плавающие окна по правилам
 
-`rules[]` в `config.h` делает окна плавающими при открытии. Совпадение — по подстроке в `app_id` и в заголовке:
+`rules[]` в `config.h` делает окна плавающими при открытии. Совпадение — по подстроке в `app_id` и в заголовке; если подошло несколько правил, побеждает последнее. Последние два столбца (`w`, `h`, `floatgeom-local.patch`) — размер окна в долях рабочей области монитора, окно встаёт по центру; `0` — размер, который просит само приложение:
 
-| `app_id` | Заголовок | Окно |
-|---|---|---|
-| `firefox` | `Picture-in-Picture` | Картинка в картинке Firefox |
-| `org.telegram.desktop` | `Media viewer` | Просмотр медиа в Telegram |
-| `org.keepassxc.KeePassXC` | `Unlock Database` | Окно разблокировки KeePassXC |
+| `app_id` | Заголовок | Размер | Окно |
+|---|---|---|---|
+| `firefox` | `Picture-in-Picture` | свой | Картинка в картинке Firefox |
+| `org.telegram.desktop` | любой | 0.4 × 0.65 | Все окна Telegram, главное — небольшое по центру |
+| `org.telegram.desktop` | `Media viewer` | свой | Просмотр медиа в Telegram |
+| `org.keepassxc.KeePassXC` | `Unlock Database` | свой | Окно разблокировки KeePassXC |
 
 Диалоги, которые сами просят плавающий режим, становятся плавающими и без правил. Узнать `app_id` окна можно во вложенном dwl (см. [Тест без выхода из сессии](#тест-без-выхода-из-сессии)): он печатает статус в терминал, и строка `<монитор> appid <id>` относится к окну в фокусе.
 

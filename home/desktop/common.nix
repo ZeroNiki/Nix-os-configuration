@@ -1,4 +1,11 @@
-{ config, lib, pkgs, theme, font, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  theme,
+  font,
+  ...
+}:
 
 {
   # Desktop bits that don't depend on the compositor: notifications, the
@@ -11,7 +18,7 @@
     enable = true;
     settings = {
       default-timeout = 5000;
-      font = "${font.mono} 16px"; # pango: px, not pt, to hit a bitmap size
+      font = "${font.mono} 22px"; # pango: px, not pt, to stay on the 11 px grid
       background-color = "#${theme.bg0}";
       text-color = "#${theme.fg}";
       border-color = "#${theme.green}";
@@ -39,7 +46,7 @@
       background = "#${theme.bg0}";
 
       font-family = font.mono;
-      font-size = 18; # pt at 96 dpi: 24 px, one of Terminus' bitmap sizes
+      font-size = 16.5; # pt at 96 dpi: 22 px, 2x Departure Mono's 11 px grid
       font-style = "Regular";
 
       window-padding-x = 12;

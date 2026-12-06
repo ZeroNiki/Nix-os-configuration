@@ -181,8 +181,9 @@
     noto-fonts
     noto-fonts-cjk-sans
     noto-fonts-color-emoji
-    nerd-fonts.terminess-ttf # monospace, see theme/font.nix
-    nerd-fonts.jetbrains-mono # previous monospace, kept for a quick rollback
+    nerd-fonts.departure-mono # monospace, see theme/font.nix
+    nerd-fonts.terminess-ttf # previous monospace, kept for a quick rollback
+    nerd-fonts.jetbrains-mono # older monospace, kept for a quick rollback
   ];
   # what programs get when they ask for plain "monospace" (Firefox, GTK, ...);
   # sans-serif and serif stay at the defaults

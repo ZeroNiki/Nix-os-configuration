@@ -37,6 +37,8 @@ let
       # upstream files don't apply); settings and bindings in config.h
       ./patches/dim-unfocused-local.patch
       ./patches/namedscratchpads-local.patch
+      # size for floating windows in rules[] (w, h in config.h)
+      ./patches/floatgeom-local.patch
     ];
   });
 
@@ -465,7 +467,7 @@ let
       { sleep 1; dwl-status | dwlb -status-stdin all; } &
 
       exec dwlb \
-        -font "${font.mono}:pixelsize=16" \
+        -font "${font.mono}:pixelsize=22" \
         -vertical-padding 5 \
         -hide-vacant-tags \
         -no-active-color-title \
@@ -548,7 +550,7 @@ in
       timestr = "%H:%M";
       datestr = "%a, %d %b";
       font = font.mono;
-      font-size = 28; # px (cairo)
+      font-size = 33; # px (cairo), 3x the 11 px grid
 
       indicator = true;
       indicator-idle-visible = true; # keep the clock up before any key press
@@ -652,7 +654,7 @@ in
     settings = {
       main = {
         # pixelsize: with size= fuzzel would scale by each monitor's DPI
-        font = "${font.mono}:pixelsize=20";
+        font = "${font.mono}:pixelsize=22";
         terminal = "ghostty -e";
         width = 40;
         lines = 10;

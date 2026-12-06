@@ -39,9 +39,12 @@ enum Direction { DIR_LEFT, DIR_RIGHT, DIR_UP, DIR_DOWN };
 static int log_level = WLR_ERROR;
 
 static const Rule rules[] = {
-	/* app_id             title       tags mask     isfloating   neverdim  monitor  scratchkey */
+	/* app_id             title       tags mask     isfloating   neverdim  monitor  scratchkey  w, h (share of the monitor, 0 = own size; floatgeom-local.patch) */
 	{ "firefox",          "Picture-in-Picture", 0,  1,           1,        -1,      0 }, /* video stays bright */
-	{ "org.telegram.desktop", "Media viewer", 0,    1,           0,        -1,      0 },
+	/* every Telegram window floats; the main one opens small and centered, the
+	 * media viewer (the later rule wins) keeps the size Telegram gives it */
+	{ "org.telegram.desktop", NULL,     0,            1,           0,        -1,      0,          0.4f, 0.65f },
+	{ "org.telegram.desktop", "Media viewer", 0,    1,           0,        -1,      0,          0, 0 },
 	{ "org.keepassxc.KeePassXC", "Unlock Database", 0, 1,        0,        -1,      0 },
 	/* Mod+grave scratchpad: matched by the app_id scratchpadcmd gives it */
 	{ "com.mitchellh.ghostty.scratchpad", NULL, 0,  1,           0,        -1,      's' },

@@ -14,6 +14,7 @@
 | 6 | `numlock-local.patch` | свой, `[local]` в заголовке | Num Lock включён при запуске |
 | 7 | `dim-unfocused-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/dim-unfocused) `dim-unfocused-20260927.patch` (Dhruva Sambrani), перенесён на 0.9, `[local]` в заголовке | Затемнение неактивных окон |
 | 8 | `namedscratchpads-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/namedscratchpads) `namedscratchpads-0.8.patch` (nshan651), перенесён на 0.9 и дописан, `[local]` в заголовке | Scratchpad-окна по клавише |
+| 9 | `floatgeom-local.patch` | свой, `[local]` в заголовке | Размер плавающих окон в `rules[]` |
 
 ### `gaps.patch`
 
@@ -66,6 +67,10 @@ Upstream-файл на 0.9 не ложится, перенесены три ху
 - если scratchpad виден на другом мониторе, `togglescratch` переносит его на монитор в фокусе (`setmon`), а не прячет там.
 
 `focusortogglescratch` и `focusortogglematchingscratch` из upstream оставлены, но не привязаны к клавишам. Отсюда два `warning: defined but not used` при сборке, на результат они не влияют.
+
+### `floatgeom-local.patch`
+
+Поля `w` и `h` в `Rule` (после `scratchkey`): размер в долях рабочей области монитора (`m->w`). `applyrules()` запоминает их из последнего подошедшего правила; если окно в итоге плавающее и оба больше `0`, оно открывается этого размера по центру монитора. `0` — размер, который просит клиент, как без патча. Scratchpad по-прежнему берёт `scratchgeom()`. Правила без этих полей в `config.h` тоже собираются: недостающие поля C заполняет нулями.
 ## Порядок и почему он важен
 
 Порядок задаёт список `patches` в `default.nix`. Каждый патч снят с дерева, где уже наложены предыдущие. Это видно по строкам `index` для `dwl.c` (проверено наложением на исходник dwl 0.9):
@@ -80,6 +85,7 @@ dwl 0.9          4cfd0fd
 + numlock-local  3401e93   (в патче index 58c4a88..3401e93)
 + dim-unfocused-local    eb4b87c   (в патче index 3401e93..eb4b87c)
 + namedscratchpads-local 5c90702   (в патче index eb4b87c..5c90702)
++ floatgeom-local        11902de   (в патче index 5c90702..11902de)
 ```
 
 - `btrtile-local.patch` правит `btrtile.h` и строки `dwl.c`, которые добавляет `btrtile.patch`, поэтому только после него.
@@ -105,7 +111,7 @@ dwl 0.9          4cfd0fd
    work=$(mktemp -d)
    cp -r "$src"/. "$work" && chmod -R u+w "$work" && cd "$work"
    git init -q && git add -A && git commit -qm upstream
-   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local; do
+   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local floatgeom-local; do
      patch -p1 --no-backup-if-mismatch < /etc/nixos/home/dwl/patches/$p.patch || { echo "FAILED: $p"; break; }
      git add -A && git commit -qm "$p"
    done

@@ -4,10 +4,10 @@
 # home/dwl/default.nix, home/firefox/default.nix, hosts/system/configuration.nix);
 # the TTY uses the PSF build of Terminus (console.font there).
 #
-# Terminess = Terminus TTF with the Nerd Font icons (renamed, as Terminus'
-# license asks of modified versions). It carries embedded bitmaps for 12, 14,
-# 16, 18, 20, 22, 24, 28 and 32 px and is crisp only at those sizes, so
-# sizes are set in pixels where the program allows it.
+# Departure Mono: pixel font with Cyrillic, patched with the Nerd Font icons.
+# It is drawn on an 11 px grid and is crisp only at multiples of it
+# (11, 22, 33 px), so sizes are set in pixels where the program allows it.
+# Previous font: "Terminess Nerd Font" (Terminus, bitmaps at 12-32 px).
 {
-  mono = "Terminess Nerd Font";
+  mono = "DepartureMono Nerd Font";
 }
