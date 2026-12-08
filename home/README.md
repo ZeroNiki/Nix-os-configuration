@@ -48,6 +48,7 @@
 | `mkdir` | `mkdir -p` |
 | `c` | `clear` |
 | `fetch` | `fastfetch` |
+| `md` | `nvim -R`: читать Markdown (рендер и картинки в nvim, см. [Neovim](#neovim-из-dotfiles)) |
 
 `y` — не алиас, а функция-обёртка yazi (`programs.yazi.shellWrapperName = "y"`): открывает yazi и после выхода делает `cd` в каталог, где он был закрыт.
 
@@ -90,6 +91,8 @@ xdg.configFile."nvim".source = config.lib.file.mkOutOfStoreSymlink ".../.dotfile
 `~/.config/nvim` — симлинк прямо на каталог в `~/.dotfiles`, а не копия в `/nix/store`. `vi` и `vim` — тот же nvim, поэтому тоже с этим конфигом. `~/.vimrc` не подключается, `~/.dotfiles/.vimrc` не удалён.
 
 **Почему не обычный `source = ./путь`:** тогда конфиг копируется в `/nix/store`, а он только для чтения. lazy.nvim переписывает `lazy-lock.json` при каждом обновлении плагинов и не смог бы этого сделать. С `mkOutOfStoreSymlink` правки в `~/.dotfiles` действуют сразу, без пересборки.
+
+**Markdown вместо glow.** `.md` читается в nvim: `md файл.md` (`nvim -R`). В `~/.dotfiles` (`lua/config/specs/markdown.lua`) render-markdown.nvim рисует заголовки, таблицы и чекбоксы, а snacks.nvim (модуль `image`) показывает картинки внутри текста через kitty graphics protocol, который понимает ghostty. Для этого в `dev.nix` стоит `imagemagick`: snacks конвертирует им всё, кроме PNG. Проверка: `:checkhealth snacks`.
 
 Обратная сторона: `~/.dotfiles` не входит в этот репо. На новой машине его нужно склонировать отдельно, иначе ссылки будут вести в никуда. Сам dotfiles-репозиторий здесь не документируется.
 
@@ -152,7 +155,7 @@ xdg-open file.pdf
 
 | Файл | Группа | Пакеты |
 |---|---|---|
-| `shell.nix` | CLI / TUI | `ripgrep`, `duf`, `dust`, `jq`, `tree`, `glow`, `rsync`, `wget`, `socat`, `sshpass`, `strace`, `smartmontools` |
+| `shell.nix` | CLI / TUI | `ripgrep`, `duf`, `dust`, `jq`, `tree`, `rsync`, `wget`, `socat`, `sshpass`, `strace`, `smartmontools` |
 | `dev.nix` | Разработка | `git-lfs`, `glab`, `sops`, `age`, `claude-code` |
 | `dev.nix` | nvim: LSP, форматтеры, сборка | см. таблицу выше |
 | `dev.nix` | Языки | `nodejs`, `python3`, `python3Packages.pip`, `pipx` |

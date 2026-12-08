@@ -42,6 +42,9 @@ in
       c = "clear";
       fetch = "fastfetch";
       gw = "gcc -Wall -Werror -Wextra -std=c11 -pedantic";
+      # reading Markdown: nvim read-only, rendered by render-markdown.nvim
+      # with images from snacks.nvim (specs/markdown.lua in ~/.dotfiles)
+      md = "nvim -R";
       # y is the yazi wrapper below, not an alias
     };
 
@@ -254,7 +257,6 @@ in
     dust
     jq
     tree
-    glow
     rsync
     wget
     socat

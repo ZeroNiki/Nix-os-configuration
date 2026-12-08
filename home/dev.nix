@@ -44,6 +44,7 @@
     gnumake
     tree-sitter
     fd # telescope find_files
+    imagemagick # snacks.nvim image: converts everything but PNG for the terminal
 
     # --- C ---
     # gcc, gnumake и clangd/clang-format уже есть выше
