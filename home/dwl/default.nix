@@ -385,11 +385,13 @@ let
   # monitor for all of it, Esc cancels. Pressed again it stops the recording
   # (SIGINT lets wl-screenrec finish the mp4) and mako shows where it went.
   # Sound: the system's output (the monitor of the default sink, what the
-  # speakers/headphones play); `screenrec mic` (Mod+Ctrl+r) records the
-  # default microphone instead. Either key stops a running recording.
+  # speakers/headphones play); `screenrec mix` (Mod+Ctrl+r) adds the default
+  # microphone to it, for a call; `screenrec mic` (no key) only the mic.
+  # Either key stops a running recording.
   screenrec = pkgs.writeShellApplication {
     name = "screenrec";
-    runtimeInputs = with pkgs; [ wl-screenrec slurp libnotify coreutils ];
+    # pulseaudio: pactl only, talking to pipewire-pulse; pipewire: pw-record, pw-play
+    runtimeInputs = with pkgs; [ wl-screenrec slurp libnotify coreutils pulseaudio pipewire ];
     text = ''
       state="''${XDG_RUNTIME_DIR:-/tmp}/screenrec"
       if [ -f "$state" ] && read -r pid file <"$state" && kill -0 "$pid" 2>/dev/null; then
@@ -397,24 +399,66 @@ let
         notify-send -a screenrec "Recording saved" "$file"
         exit 0
       fi
+      mode=''${1:-}
+      geometry=$(slurp -o) || exit 0
+      # "X,Y WxH"; the VA-API scaler takes 16x16 and up, a click that moved a
+      # few pixels gives a smaller area instead of the whole monitor
+      size=''${geometry#* }
+      if [ "''${size%x*}" -lt 16 ] || [ "''${size#*x}" -lt 16 ]; then
+        notify-send -a screenrec "Area too small" "$size: drag a bigger area or click a monitor without moving"
+        exit 0
+      fi
       # @DEFAULT_MONITOR@: pipewire-pulse's name for the default sink's monitor
       audio=@DEFAULT_MONITOR@
-      [ "''${1:-}" = mic ] && audio=default
-      geometry=$(slurp -o) || exit 0
+      modules=()
+      micpipe=""
+      case $mode in
+        mic | mix)
+          # wl-screenrec records one source: a null sink gets the mic (and
+          # for mix the system output) and its monitor is recorded. Made for
+          # this recording only and removed after it, so the mic isn't held
+          # open. Devices are resolved first, before the new sink exists.
+          speakers=$(pactl get-default-sink)
+          mic=$(pactl get-default-source)
+          modules+=("$(pactl load-module module-null-sink sink_name=screenrec_mix sink_properties=device.description=screenrec-mix)")
+          if [ "$mode" = mix ]; then
+            modules+=("$(pactl load-module module-loopback source="$speakers.monitor" sink=screenrec_mix latency_msec=30)")
+          fi
+          # The mic goes through pw-record | pw-play, not module-loopback: a
+          # Bluetooth headset in A2DP has no mic, and WirePlumber switches it
+          # to the headset profile (and back afterwards) only for a plain
+          # capture stream; a loopback's stream is in a link-group, which its
+          # autoswitch ignores, so the headset fell back to A2DP in 2 s and
+          # the mic went silent.
+          pw-record --target "$mic" --format s16 --rate 48000 --channels 1 --raw - |
+            pw-play --target screenrec_mix --format s16 --rate 48000 --channels 1 --raw - &
+          micpipe=$! # pw-play; pw-record ends on the broken pipe
+          audio=screenrec_mix.monitor
+          ;;
+      esac
       dir="$HOME/Videos/Screencasts"
       mkdir -p "$dir"
       file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
       log="''${XDG_RUNTIME_DIR:-/tmp}/screenrec.log"
       wl-screenrec -g "$geometry" --audio --audio-device "$audio" -f "$file" 2>"$log" &
-      printf '%s %s\n' "$!" "$file" >"$state"
-      wait || true # wl-screenrec exits non-zero on SIGINT
+      recorder=$!
+      printf '%s %s\n' "$recorder" "$file" >"$state"
+      wait "$recorder" || true # wl-screenrec exits non-zero on SIGINT
       rm -f "$state"
+      if [ -n "$micpipe" ]; then
+        kill "$micpipe" 2>/dev/null || true
+      fi
+      # newest first: the loopbacks, then the sink they feed
+      for ((i = ''${#modules[@]} - 1; i >= 0; i--)); do
+        pactl unload-module "''${modules[i]}" || true
+      done
       # it failed to start (no VA-API, say): an empty file, no recording
       if [ ! -s "$file" ]; then
         rm -f "$file"
-        # the last error line of wl-screenrec, the whole output stays in $log
-        notify-send -a screenrec -u critical "Recording failed" \
-          "$(grep -v 'fps$' "$log" | tail -n 1) (full log: $log)"
+        # the first line that names the problem (not Rust's backtrace hint),
+        # the whole output stays in $log
+        reason=$(grep -m1 -iE 'error|not support|failed|panicked' "$log" || tail -n 1 "$log")
+        notify-send -a screenrec -u critical "Recording failed" "$reason (full log: $log)"
       fi
     '';
   };
@@ -448,7 +492,7 @@ let
     [ "Print" "screenshot of all screens to clipboard" ]
     [ "Win+Ctrl+S" "screenshot of an area, annotate in satty" ]
     [ "Win+Shift+R" "record screen with system sound: start / stop" ]
-    [ "Win+Ctrl+R" "record screen with the microphone: start / stop" ]
+    [ "Win+Ctrl+R" "record screen with system sound + microphone: start / stop" ]
     [ "Win+Q" "close window" ]
     [ "Win+J / K" "focus next / previous window" ]
     [ "Win+H / L" "narrower / wider" ]

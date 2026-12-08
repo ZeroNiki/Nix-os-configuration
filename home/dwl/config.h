@@ -174,7 +174,7 @@ static const char *lockcmd[] = { "swaylock", "-f", NULL };
 /* lock / suspend / reboot / poweroff through fuzzel (home/dwl/default.nix) */
 static const char *powercmd[] = { "powermenu", NULL };
 static const char *screenreccmd[] = { "screenrec", NULL };
-static const char *screenrecmiccmd[] = { "screenrec", "mic", NULL };
+static const char *screenrecmixcmd[] = { "screenrec", "mix", NULL };
 /* the bindings below as a list in fuzzel (home/dwl/default.nix, keep in sync) */
 static const char *keyscmd[] = { "dwl-keys", NULL };
 /* Mod+grave (patches/namedscratchpads-local.patch): the first element is the
@@ -222,10 +222,10 @@ static const Key keys[] = {
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_s,           spawn,            SHCMD("grim -g \"$(slurp)\" - | wl-copy") },
 	/* the same area into satty (home/apps.nix) to draw on, Enter copies it */
 	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_s,           spawn,            SHCMD("grim -g \"$(slurp)\" - | satty -f -") },
-	/* screen recording with system sound / with the microphone; either
-	 * stops it (screenrec in home/dwl/default.nix) */
+	/* screen recording with system sound / with system sound and the
+	 * microphone, for calls; either stops it (screenrec in home/dwl/default.nix) */
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_r,           spawn,            {.v = screenreccmd} },
-	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_r,           spawn,            {.v = screenrecmiccmd} },
+	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_r,           spawn,            {.v = screenrecmixcmd} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_l,           spawn,            {.v = lockcmd} },
 	{ MODKEY,                    XKB_KEY_x,           spawn,            {.v = powercmd} },
 	/* clipboard history (cliphist): the pick goes back to the clipboard; Esc keeps it as is */
