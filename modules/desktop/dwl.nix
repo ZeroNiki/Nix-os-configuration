@@ -89,6 +89,16 @@ in
   xdg.portal = {
     enable = true;
     wlr.enable = true;
+    # Screen sharing (Firefox, Jazz, Discord, ...): which monitor or window
+    # to share is picked in fuzzel. The service has its own short PATH, so
+    # xdpw's built-in chooser search (slurp, fuzzel, ...) finds nothing and
+    # every request failed with "no output found"; hence the full path.
+    # dmenu type: fuzzel gets one line per monitor ("Monitor: eDP-1") and
+    # per window, Esc declines.
+    wlr.settings.screencast = {
+      chooser_type = "dmenu";
+      chooser_cmd = "${lib.getExe pkgs.fuzzel} --dmenu --prompt 'share: '";
+    };
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     config.dwl = portalConfig;
     config.common = portalConfig;

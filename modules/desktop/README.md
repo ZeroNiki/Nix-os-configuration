@@ -98,6 +98,26 @@ swaylock (`Win+Shift+L`) проверяет пароль через PAM, и бе
 
 Таблица задана для `config.dwl` (по `XDG_CURRENT_DESKTOP=dwl`, его ставит `dwl-session`) и такая же — для `config.common`, на случай программ, запущенных без этой переменной. Порталы запускаются D-Bus-активацией, окружение сессии им передаёт `dwl-startup` (`dbus-update-activation-environment --systemd …`).
 
+### Демонстрация экрана
+
+Когда программа просит показать экран (Firefox, SaluteJazz, Discord, OBS), `xdg-desktop-portal-wlr` открывает fuzzel с приглашением `share:`. В списке по строке на монитор (`Monitor: eDP-1`) и, если композитор отдаёт список окон, по строке на окно. Выбранное начинает транслироваться, `Esc` отменяет показ.
+
+```mermaid
+flowchart LR
+  A[Firefox / Jazz] -->|ScreenCast| B[xdg-desktop-portal]
+  B -->|config.dwl| C[xdg-desktop-portal-wlr]
+  C -->|список мониторов и окон| D[fuzzel --dmenu]
+  D -->|выбор| C
+  C -->|видео через PipeWire| A
+```
+
+Настройка: `xdg.portal.wlr.settings.screencast`, `chooser_type = "dmenu"`, в `chooser_cmd` fuzzel указан полным путём из `/nix/store`.
+
+> [!warning] Почему полный путь
+> У user-службы `xdg-desktop-portal-wlr` свой короткий `PATH` (coreutils, systemd и подобное), профиля пользователя в нём нет. Встроенный поиск программы выбора (slurp, wofi, bemenu, fuzzel и др.) ничего не находил, в журнале было `fuzzel: command not found`, и каждый запрос заканчивался `wlroots: no output found`.
+
+После смены настроек портал нужно перезапустить: `systemctl --user restart xdg-desktop-portal-wlr`, а затем программу, которая показывает экран. Звук при демонстрации передаёт сама программа созвона, портал отвечает только за видео. Журнал портала: `journalctl --user -u xdg-desktop-portal-wlr`.
+
 ## Переменные окружения
 
 | Переменная | Зачем |
