@@ -10,6 +10,7 @@
 |---|---|---|
 | `hardware.graphics.enable` | `true` | Mesa / OpenGL / Vulkan |
 | `hardware.graphics.enable32Bit` | `true` | 32-битные библиотеки для Steam и Proton |
+| `hardware.graphics.extraPackages` | `intel-media-driver` | VA-API (`iHD`) на Intel iGPU: аппаратное кодирование для записи экрана (`screenrec`, wl-screenrec) и декодирование в mpv и Firefox. Без него wl-screenrec падает с `Failed to initialise VAAPI connection` |
 | `services.xserver.videoDrivers` | `[ "nvidia" ]` | подключает драйвер NVIDIA (модули ядра, библиотеки), нужен и под Wayland |
 | `hardware.nvidia.open` | `true` | открытые модули ядра NVIDIA (для Turing и новее, RTX 4060 подходит) |
 | `hardware.nvidia.package` | `nvidiaPackages.stable` | ветка драйвера под текущее ядро (`config.boot.kernelPackages`) |

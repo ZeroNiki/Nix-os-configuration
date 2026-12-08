@@ -380,6 +380,45 @@ let
 
   # Mod+x: lock / suspend / reboot / poweroff through fuzzel. Suspend locks
   # first by itself (swayidle's before-sleep below).
+  # Mod+Shift+r: screen recording with wl-screenrec (hardware encoding on the
+  # iGPU), into ~/Videos/Screencasts. slurp -o: drag for an area or click a
+  # monitor for all of it, Esc cancels. Pressed again it stops the recording
+  # (SIGINT lets wl-screenrec finish the mp4) and mako shows where it went.
+  # Sound: the system's output (the monitor of the default sink, what the
+  # speakers/headphones play); `screenrec mic` (Mod+Ctrl+r) records the
+  # default microphone instead. Either key stops a running recording.
+  screenrec = pkgs.writeShellApplication {
+    name = "screenrec";
+    runtimeInputs = with pkgs; [ wl-screenrec slurp libnotify coreutils ];
+    text = ''
+      state="''${XDG_RUNTIME_DIR:-/tmp}/screenrec"
+      if [ -f "$state" ] && read -r pid file <"$state" && kill -0 "$pid" 2>/dev/null; then
+        kill -INT "$pid"
+        notify-send -a screenrec "Recording saved" "$file"
+        exit 0
+      fi
+      # @DEFAULT_MONITOR@: pipewire-pulse's name for the default sink's monitor
+      audio=@DEFAULT_MONITOR@
+      [ "''${1:-}" = mic ] && audio=default
+      geometry=$(slurp -o) || exit 0
+      dir="$HOME/Videos/Screencasts"
+      mkdir -p "$dir"
+      file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+      log="''${XDG_RUNTIME_DIR:-/tmp}/screenrec.log"
+      wl-screenrec -g "$geometry" --audio --audio-device "$audio" -f "$file" 2>"$log" &
+      printf '%s %s\n' "$!" "$file" >"$state"
+      wait || true # wl-screenrec exits non-zero on SIGINT
+      rm -f "$state"
+      # it failed to start (no VA-API, say): an empty file, no recording
+      if [ ! -s "$file" ]; then
+        rm -f "$file"
+        # the last error line of wl-screenrec, the whole output stays in $log
+        notify-send -a screenrec -u critical "Recording failed" \
+          "$(grep -v 'fps$' "$log" | tail -n 1) (full log: $log)"
+      fi
+    '';
+  };
+
   powermenu = pkgs.writeShellApplication {
     name = "powermenu";
     runtimeInputs = [ config.programs.fuzzel.package config.programs.swaylock.package ];
@@ -407,6 +446,9 @@ let
     [ "Win+V" "clipboard history" ]
     [ "Win+Shift+S" "screenshot of an area to clipboard" ]
     [ "Print" "screenshot of all screens to clipboard" ]
+    [ "Win+Ctrl+S" "screenshot of an area, annotate in satty" ]
+    [ "Win+Shift+R" "record screen with system sound: start / stop" ]
+    [ "Win+Ctrl+R" "record screen with the microphone: start / stop" ]
     [ "Win+Q" "close window" ]
     [ "Win+J / K" "focus next / previous window" ]
     [ "Win+H / L" "narrower / wider" ]
@@ -543,6 +585,7 @@ in
     dwl-keys
     brightness
     powermenu
+    screenrec
     pkgs.ddcutil # DDC/CI by hand: `ddcutil detect`, `ddcutil getvcp 10`
   ];
 

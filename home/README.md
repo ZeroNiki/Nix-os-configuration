@@ -5,9 +5,9 @@
 | Путь | Что там | README |
 |---|---|---|
 | `home.nix` | `imports`, имя и каталог пользователя, `stateVersion`, git + delta, `xdg.enable` | этот |
-| `shell.nix` | zsh, starship, fzf, zoxide, comma, bat, lsd, btop, yazi, fastfetch, CLI-утилиты | этот |
+| `shell.nix` | zsh, starship, fzf, zoxide, direnv, atuin, tealdeer, comma, bat, lsd, btop, yazi, fastfetch, CLI-утилиты | этот |
 | `dev.nix` | конфиг nvim из `~/.dotfiles`, LSP и форматтеры, сборка плагинов, языки, kubectl/helm/terraform, `PATH` для pipx, провайдер vagrant | этот |
-| `apps.nix` | mpv, программы по умолчанию (`xdg.mimeApps`), GUI- и TUI-программы, игры | этот |
+| `apps.nix` | mpv, satty, udiskie, программы по умолчанию (`xdg.mimeApps`), GUI- и TUI-программы, игры | этот |
 | `desktop/common.nix` | mako, ghostty, cliphist, wpaperd, kanshi, wlsunset, playerctld, утилиты Wayland | [`desktop/README.md`](desktop/README.md) |
 | `dwl/` | dwl, патчи, панель, power-меню, запуск сессии, swaylock, swayidle, fuzzel | [`dwl/README.md`](dwl/README.md) |
 | `firefox/` | Firefox (`programs.firefox`), стартовая страница | [`firefox/README.md`](firefox/README.md) |
@@ -59,8 +59,11 @@ git и delta — в `home.nix`, остальное — в `shell.nix`.
 |---|---|
 | `git` | `user.name`, `user.email`, `init.defaultBranch = "main"` |
 | `delta` | пейджер для diff в git (`enableGitIntegration`) |
-| `fzf` | `--height 40% --layout=reverse --border`, превью через `bat`; интеграция с zsh по умолчанию (`Ctrl+T`, `Ctrl+R`, `Alt+C`) |
+| `fzf` | `--height 40% --layout=reverse --border`, превью через `bat`; в zsh `Ctrl+T` (файлы) и `Alt+C` (cd). `Ctrl+R` отдан atuin: `historyWidget.command = ""` |
 | `zoxide` | `z <часть пути>`, `zi` — выбор через fzf |
+| `direnv` + `nix-direnv` | `.envrc` в каталоге загружается при `cd` в него и выгружается при выходе (после одного `direnv allow`). `use flake` берёт dev shell из `flake.nix` проекта, nix-direnv кеширует его и защищает от сборки мусора. `hide_env_diff`: одна строка `direnv: loading`, без списка переменных |
+| `atuin` | история команд в SQLite: `Ctrl+R` ищет по всей истории, с каталогом, кодом выхода и длительностью каждой команды. Только локально (`auto_sync = false`), без проверки обновлений. Стрелка вверх остаётся обычной историей zsh (`--disable-up-arrow`). `Enter` подставляет команду в строку, второй `Enter` выполняет (`enter_accept = false`). Старая история импортируется один раз: `atuin import zsh` |
+| `tealdeer` | `tldr <команда>` — короткие примеры вместо man. Страницы скачиваются при первом запуске, потом обновляются таймером (`enableAutoUpdates`) |
 | `nix-index` + `comma` | `, <команда>` — запустить программу из nixpkgs без установки; на неизвестную команду zsh подсказывает, в каком пакете она есть. База готовая, из input `nix-index-database` (обновляется вместе с `flake.lock`), локально ничего не индексируется |
 | `bat` | замена `cat` (алиас) |
 | `lsd` | `enableZshIntegration = false`: её алиасы `ls`/`ll`/`la`/`lt` конфликтуют с алиасами выше |
@@ -113,6 +116,14 @@ nix search --inputs-from /etc/nixos nixpkgs <имя>
 ## mpv
 
 `apps.nix`, `programs.mpv` со скриптом `mpvScripts.mpris`: mpv виден по MPRIS, и медиа-клавиши (`playerctl`, см. [`dwl`](dwl/README.md#медиа-клавиши)) управляют им так же, как Spotify и Firefox.
+
+## satty: скриншот с пометками
+
+`apps.nix`, `programs.satty`. `Win+Ctrl+S` (см. [`dwl`](dwl/README.md#запуск-программ)) передаёт выделенную через `slurp` область в satty: стрелки, рамки, текст, размытие. Окно плавающее, 80 % монитора (правило `com.gabm.satty` в `dwl/config.h`). `Enter` копирует результат в буфер и закрывает окно, `Ctrl+S` сохраняет в `~/Pictures/Screenshots/` и тоже закрывает. Шрифт текста — моноширинный шрифт системы.
+
+## udiskie: флешки
+
+`apps.nix`, `services.udiskie`: подключённый USB-диск сразу монтируется в `/run/media/nellaror/<метка>`, mako показывает уведомление. Нужен `services.udisks2` (в [`hosts/system`](../hosts/system/README.md)). Значка в трее нет (`tray = "never"`): у dwlb нет трея. Размонтировать перед извлечением: `udiskie-umount -a` (все) или `udiskie-umount /run/media/nellaror/<метка>`.
 
 ## Программы по умолчанию
 

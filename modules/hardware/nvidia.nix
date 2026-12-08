@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 
 {
   # --- Graphics stack: Intel Iris Xe (i915/xe) + NVIDIA RTX 4060 (PRIME offload) ---
@@ -10,6 +10,10 @@
   hardware.graphics = {
     enable = true;
     enable32Bit = true; # needed for Steam/Proton
+    # VA-API on the Intel iGPU (iHD, Gen 8+; this is a 13th-gen Raptor Lake):
+    # hardware video encode for wl-screenrec (screenrec in home/dwl) and
+    # decode for mpv and Firefox. libva picks iHD by itself for i915/xe.
+    extraPackages = [ pkgs.intel-media-driver ];
   };
 
   services.xserver.videoDrivers = [ "nvidia" ];

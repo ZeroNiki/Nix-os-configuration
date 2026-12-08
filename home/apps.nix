@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, font, ... }:
 
 let
   # LearnHarness: not in nixpkgs, wrap the upstream AppImage in an FHS env.
@@ -29,6 +29,35 @@ in
   programs.mpv = {
     enable = true;
     scripts = [ pkgs.mpvScripts.mpris ];
+  };
+
+  # --- Screenshot annotation (Mod+Ctrl+s in home/dwl/config.h) ---
+  # grim's area comes in on stdin; Enter copies the result and closes,
+  # Ctrl+s saves it into ~/Pictures/Screenshots and closes.
+  programs.satty = {
+    enable = true;
+    settings = {
+      general = {
+        app-id = "com.gabm.satty"; # floating rule in home/dwl/config.h
+        early-exit = [ "copy" "save" ];
+        copy-command = "wl-copy";
+        actions-on-enter = [ "save-to-clipboard" ];
+        output-filename = "${config.home.homeDirectory}/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png";
+        initial-tool = "arrow";
+      };
+      font.family = font.mono;
+    };
+  };
+
+  # --- USB drives ---
+  # mounted under /run/media/$USER as soon as they are plugged in, with a
+  # mako notification; udisks2 itself is in configuration.nix. No tray icon
+  # (dwlb has no tray): `udiskie-umount -a` or yazi to unmount.
+  services.udiskie = {
+    enable = true;
+    automount = true;
+    notify = true;
+    tray = "never";
   };
 
   # --- Default applications (xdg-open, file pickers, links from apps) ---

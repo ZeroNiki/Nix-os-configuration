@@ -62,6 +62,8 @@ static const Rule rules[] = {
 	{ "org.telegram.desktop", NULL,     0,            1,           0,        -1,      0,          0.4f, 0.65f },
 	{ "org.telegram.desktop", "Media viewer", 0,    1,           0,        -1,      0,          0, 0 },
 	{ "org.keepassxc.KeePassXC", "Unlock Database", 0, 1,        0,        -1,      0 },
+	/* satty (Mod+Ctrl+s) opens over the layout, not in it */
+	{ "com.gabm.satty",   NULL,       0,            1,           1,        -1,      0,          0.8f, 0.8f },
 	/* Mod+grave scratchpad: matched by the app_id scratchpadcmd gives it */
 	{ "com.mitchellh.ghostty.scratchpad", NULL, 0,  1,           0,        -1,      's' },
     /* default/example rule: can be changed but cannot be eliminated; at least one rule must exist */
@@ -171,6 +173,8 @@ static const char *menucmd[] = { "fuzzel", NULL };
 static const char *lockcmd[] = { "swaylock", "-f", NULL };
 /* lock / suspend / reboot / poweroff through fuzzel (home/dwl/default.nix) */
 static const char *powercmd[] = { "powermenu", NULL };
+static const char *screenreccmd[] = { "screenrec", NULL };
+static const char *screenrecmiccmd[] = { "screenrec", "mic", NULL };
 /* the bindings below as a list in fuzzel (home/dwl/default.nix, keep in sync) */
 static const char *keyscmd[] = { "dwl-keys", NULL };
 /* Mod+grave (patches/namedscratchpads-local.patch): the first element is the
@@ -216,6 +220,12 @@ static const Key keys[] = {
 	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_d,           toggledimmingclient, {0} },
 	{ MODKEY,                    XKB_KEY_b,           spawn,            SHCMD("dwlb -toggle-visibility all") },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_s,           spawn,            SHCMD("grim -g \"$(slurp)\" - | wl-copy") },
+	/* the same area into satty (home/apps.nix) to draw on, Enter copies it */
+	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_s,           spawn,            SHCMD("grim -g \"$(slurp)\" - | satty -f -") },
+	/* screen recording with system sound / with the microphone; either
+	 * stops it (screenrec in home/dwl/default.nix) */
+	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_r,           spawn,            {.v = screenreccmd} },
+	{ MODKEY|WLR_MODIFIER_CTRL,  XKB_KEY_r,           spawn,            {.v = screenrecmiccmd} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_l,           spawn,            {.v = lockcmd} },
 	{ MODKEY,                    XKB_KEY_x,           spawn,            {.v = powercmd} },
 	/* clipboard history (cliphist): the pick goes back to the clipboard; Esc keeps it as is */

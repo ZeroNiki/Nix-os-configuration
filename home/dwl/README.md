@@ -125,6 +125,9 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | `Win+V` | История буфера обмена (cliphist) в fuzzel: выбранное снова в буфере, `Esc` — ничего не менять |
 | `Win+Shift+S` | Скриншот области: `grim -g "$(slurp)" - \| wl-copy`, результат в буфере обмена |
 | `Print` | Скриншот всех экранов: `grim - \| wl-copy`, результат в буфере обмена |
+| `Win+Ctrl+S` | Скриншот области в satty, чтобы рисовать поверх: `Enter` — в буфер, `Ctrl+S` — в `~/Pictures/Screenshots/` (см. [`home/README.md`](../README.md#satty-скриншот-с-пометками)) |
+| `Win+Shift+R` | Запись экрана со звуком системы (`screenrec` в `default.nix`, wl-screenrec; звук — монитор выхода по умолчанию, `@DEFAULT_MONITOR@`): протянуть область или кликнуть по монитору, `Esc` — отмена. Повторное нажатие останавливает запись, mako показывает путь к файлу в `~/Videos/Screencasts/`. Если запись не стартовала, mako показывает «Recording failed» |
+| `Win+Ctrl+R` | То же, но звук с микрофона по умолчанию (`screenrec mic`). Остановить можно любой из двух клавиш |
 
 ### Система
 
@@ -212,6 +215,7 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | `org.telegram.desktop` | любой | 0.4 × 0.65 | Все окна Telegram, главное — небольшое по центру |
 | `org.telegram.desktop` | `Media viewer` | свой | Просмотр медиа в Telegram |
 | `org.keepassxc.KeePassXC` | `Unlock Database` | свой | Окно разблокировки KeePassXC |
+| `com.gabm.satty` | любой | 0.8 × 0.8 | Скриншот с пометками (`Win+Ctrl+S`), не затемняется |
 
 Ещё одно правило не делает окно плавающим: `com.mitchellh.ghostty` с `isterm = 1` и `noswallow = 1` (см. [Swallow и курсор](#swallow-и-курсор)).
 

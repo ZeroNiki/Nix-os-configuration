@@ -67,6 +67,10 @@ wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%
 
 `hardware.bluetooth.enable`, `powerOnBoot = false`: после загрузки адаптер выключен (меньше расход батареи), включается из [`bluetui`](https://github.com/pythops/bluetui) — TUI вроде `nmtui`, пакет в `home/apps.nix`. Он же открывается в ghostty кликом по блоку Bluetooth на панели (серый значок, пока адаптер выключен). Blueman (GUI на Python + GTK, ~0,7 ГиБ) убран. Из терминала ещё есть `bluetoothctl`.
 
+### Съёмные диски
+
+`services.udisks2.enable`: D-Bus-сервис, через который пользователь монтирует USB-диски без `sudo` (с проверкой polkit). Сам автомонтаж делает `udiskie` из [`home/apps.nix`](../../home/README.md#udiskie-флешки).
+
 ### Яркость внешнего монитора (DDC/CI)
 
 `hardware.i2c.enable = true` — загружает модуль `i2c-dev` (появляются `/dev/i2c-N`) и через udev отдаёт эти устройства группе `i2c` (создаётся автоматически) и пользователю за локальным сеансом. Пользователь добавлен в группу `i2c`. Через эти шины `ddcutil` меняет яркость внешнего монитора по DDC/CI; клавиши и скрипт `brightness` — в [`home/dwl`](../../home/dwl/README.md#яркость). После первого `switch` нужна перезагрузка (новая группа и модуль ядра).

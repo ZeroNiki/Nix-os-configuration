@@ -128,8 +128,38 @@ in
       "--border"
       "--preview 'bat --style=numbers --color=always --line-range :500 {}'"
     ];
+    # Ctrl+r belongs to atuin below; fzf keeps Ctrl+t (files) and Alt+c (cd)
+    historyWidget.command = "";
   };
   programs.zoxide.enable = true;
+  # A directory with an .envrc (`use flake`, `export KUBECONFIG=...`) loads
+  # it on cd and unloads it on the way out, after `direnv allow` once.
+  # nix-direnv caches the flake's dev shell, so a second cd is instant and
+  # the shell survives garbage collection.
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    config.global.hide_env_diff = true; # one "direnv: loading" line, not the variable list
+  };
+  # Shell history in SQLite: Ctrl+r searches all of it (with the directory,
+  # exit code and duration of each command). Local only, no sync server;
+  # the up arrow keeps zsh's own history.
+  programs.atuin = {
+    enable = true;
+    flags = [ "--disable-up-arrow" ];
+    settings = {
+      auto_sync = false;
+      update_check = false;
+      style = "compact";
+      enter_accept = false; # Enter puts the command on the line, a second Enter runs it
+    };
+  };
+  # `tldr tar`: short examples instead of the whole man page; the pages
+  # are downloaded on first use and refreshed by a weekly timer
+  programs.tealdeer = {
+    enable = true;
+    enableAutoUpdates = true;
+  };
   # `, cowsay` runs a program from nixpkgs without installing it, and an
   # unknown command says which package has it. The database is prebuilt
   # (nix-index-database input in flake.nix), nothing to index locally.

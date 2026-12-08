@@ -188,6 +188,9 @@
   # what programs get when they ask for plain "monospace" (Firefox, GTK, ...)
   # is set by Stylix's fontconfig target, see modules/desktop/stylix.nix
 
+  # --- Removable drives: udisks2 mounts them for the user (udiskie in home/apps.nix) ---
+  services.udisks2.enable = true;
+
   # --- Security ---
   security.polkit.enable = true;
 
