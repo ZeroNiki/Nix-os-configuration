@@ -68,6 +68,9 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | `Win+Shift+Enter` | `zoom`: поднять окно на место мастера (в `tile`). В btrtile видимого эффекта нет: расположение задаёт дерево, а не порядок окон |
 | `Win+Shift+Space` | Сделать окно плавающим / вернуть в раскладку |
 | `Win+E` | Полный экран вкл/выкл |
+| `Win+S` | Sticky: окно видно на всех тегах этого монитора, повторно — обычное (`togglesticky`, `patches/sticky-local.patch`) |
+| `Win+A` | Swallow вручную: окно в фокусе прячет предыдущее окно в фокусе и встаёт на его место; повторно — отдать обратно (`toggleswallow`) |
+| `Win+Shift+A` | Автоматический swallow терминалов вкл/выкл (`toggleautoswallow`) |
 | `Win+Shift+D` | Затемнение неактивных окон вкл/выкл (`toggledimming`). Цвет и прозрачность: `unfocuseddim` в `config.h`, сейчас `bgDim` с альфой `33` (около 20 %). `patches/dim-unfocused-local.patch` |
 | `Win+Ctrl+D` | Не затемнять окно в фокусе, даже когда фокус уйдёт (`toggledimmingclient`), повторно — вернуть. Для правил то же поле `neverdim` (так сделано для картинки-в-картинке Firefox) |
 | `Win+Shift+Up` / `Win+Shift+Down` / `Win+Shift+Left` / `Win+Shift+Right` | btrtile: поменять окно местами с ближайшим соседом в этом направлении |
@@ -205,12 +208,22 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 
 | `app_id` | Заголовок | Размер | Окно |
 |---|---|---|---|
-| `firefox` | `Picture-in-Picture` | свой | Картинка в картинке Firefox |
+| `firefox` | `Picture-in-Picture` | свой | Картинка в картинке Firefox, не затемняется и видна на всех тегах (`issticky`) |
 | `org.telegram.desktop` | любой | 0.4 × 0.65 | Все окна Telegram, главное — небольшое по центру |
 | `org.telegram.desktop` | `Media viewer` | свой | Просмотр медиа в Telegram |
 | `org.keepassxc.KeePassXC` | `Unlock Database` | свой | Окно разблокировки KeePassXC |
 
+Ещё одно правило не делает окно плавающим: `com.mitchellh.ghostty` с `isterm = 1` и `noswallow = 1` (см. [Swallow и курсор](#swallow-и-курсор)).
+
 Диалоги, которые сами просят плавающий режим, становятся плавающими и без правил. Узнать `app_id` окна можно во вложенном dwl (см. [Тест без выхода из сессии](#тест-без-выхода-из-сессии)): он печатает статус в терминал, и строка `<монитор> appid <id>` относится к окну в фокусе.
+
+### Swallow и курсор
+
+**Swallow** (`patches/swallow-local.patch`). Если из ghostty запустить графическую программу (`mpv video.mkv`, `imv`, `zathura`), она встаёт на место терминала, а сам терминал прячется. Когда программа закроется, терминал вернётся на то же место. В btrtile программа занимает именно лист дерева, где стоял терминал. Окно, которое поглотило терминал, получает рамку толще (`swallowborder` в `config.h`).
+
+Как dwl находит терминал: он идёт по родительским процессам нового окна и ищет окно с `isterm` в `rules[]`. Плавающие окна терминал не поглощают. Ghostty, запущенный из ghostty, встаёт рядом (`noswallow`). Scratchpad-терминал (`` Win+` ``) не поглощается: его правило стоит ниже и выключает `isterm`. Временно выключить: `Win+Shift+A`.
+
+**Курсор за фокусом** (`patches/warpcursor.patch`). Когда фокус переходит на окно, а курсор не над ним (`Win+J/K`, новое окно, смена тега), курсор перескакивает в центр этого окна. Со `sloppyfocus` это значит, что фокус не «уезжает» обратно от случайного движения мыши. Если на теге нет окон, курсор уходит в центр монитора.
 
 ## Панель dwlb
 

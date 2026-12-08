@@ -13,6 +13,12 @@ static const unsigned int snap             = 32; /* snap pixel */
  * mouse moves and floating windows are not animated */
 static const unsigned int animation_duration = 220; /* ms */
 static const float animation_curve[4]      = {0.0f, 0.85f, 0.2f, 1.0f}; /* cubic-bezier x1, y1, x2, y2: fast start, soft stop */
+/* a window started from a terminal (isterm in rules[]) takes its place and
+ * hides it until it closes (patches/swallow-local.patch); Mod+Shift+a flips
+ * enableautoswallow, the window that swallowed gets a border this many
+ * terminal borders thicker */
+static int enableautoswallow               = 1;
+static float swallowborder                 = 1.0f;
 /* Everforest Dark Medium: 0x@<key>@ff, <key> from theme/everforest.nix,
  * filled in by default.nix before the build */
 static const float rootcolor[]             = COLOR(0x@bgDim@ff);
@@ -43,8 +49,14 @@ enum Direction { DIR_LEFT, DIR_RIGHT, DIR_UP, DIR_DOWN };
 static int log_level = WLR_ERROR;
 
 static const Rule rules[] = {
-	/* app_id             title       tags mask     isfloating   neverdim  monitor  scratchkey  w, h (share of the monitor, 0 = own size; floatgeom-local.patch) */
-	{ "firefox",          "Picture-in-Picture", 0,  1,           1,        -1,      0 }, /* video stays bright */
+	/* app_id             title       tags mask     isfloating   neverdim  monitor  scratchkey  w, h (share of the monitor, 0 = own size; floatgeom-local.patch)
+	 *   issticky (every tag, sticky-local.patch)  isterm, noswallow (swallow-local.patch) */
+	/* PiP: video stays bright and follows across tags */
+	{ "firefox",          "Picture-in-Picture", 0,  1,           1,        -1,      0,          0, 0,       1 },
+	/* ghostty windows get swallowed by what they start; one ghostty started
+	 * from another stays beside it. The scratchpad rule below matches too
+	 * (substring) and, being later, turns isterm off for it */
+	{ "com.mitchellh.ghostty", NULL,    0,            0,           0,        -1,      0,          0, 0,       0,       1, 1 },
 	/* every Telegram window floats; the main one opens small and centered, the
 	 * media viewer (the later rule wins) keeps the size Telegram gives it */
 	{ "org.telegram.desktop", NULL,     0,            1,           0,        -1,      0,          0.4f, 0.65f },
@@ -246,6 +258,10 @@ static const Key keys[] = {
 	{ MODKEY,                    XKB_KEY_space,       nop,              {0} }, /* EN/RU, see nop() */
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_space,       togglefloating,   {0} },
 	{ MODKEY,                    XKB_KEY_e,           togglefullscreen, {0} },
+	{ MODKEY,                    XKB_KEY_s,           togglesticky,     {0} },
+	/* swallow the previously focused window / give it back; auto-swallow on/off */
+	{ MODKEY,                    XKB_KEY_a,           toggleswallow,    {0} },
+	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_a,           toggleautoswallow, {0} },
 	{ MODKEY,                    XKB_KEY_0,           view,             {.ui = ~0} },
 	{ MODKEY|WLR_MODIFIER_SHIFT, XKB_KEY_0,           tag,              {.ui = ~0} },
 	{ MODKEY,                    XKB_KEY_comma,       focusmon,         {.i = WLR_DIRECTION_LEFT} },

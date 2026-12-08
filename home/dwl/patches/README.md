@@ -16,6 +16,9 @@
 | 8 | `namedscratchpads-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/namedscratchpads) `namedscratchpads-0.8.patch` (nshan651), перенесён на 0.9 и дописан, `[local]` в заголовке | Scratchpad-окна по клавише |
 | 9 | `floatgeom-local.patch` | свой, `[local]` в заголовке | Размер плавающих окон в `rules[]` |
 | 10 | `animation-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/animation) `animation-0.9.patch` (Pi66), перенесён и исправлен, `[local]` в заголовке | Анимация перемещения и открытия окон |
+| 11 | `warpcursor.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/warpcursor) (Ben Collerson), код без изменений, diff снят заново | Курсор переходит в окно, получившее фокус |
+| 12 | `sticky-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/sticky) v0.8 (Rutherther, nate zhou), перенесён и дописан, `[local]` в заголовке | Окно на всех тегах |
+| 13 | `swallow-local.patch` | [dwl-patches](https://codeberg.org/dwl/dwl-patches/src/branch/main/patches/swallow) `swallow-0.8.patch` (Nikita Ivanov и др.), перенесён и исправлен, `[local]` в заголовке | Терминал прячется за окном, которое из него запустили |
 
 ### `gaps.patch`
 
@@ -84,6 +87,24 @@ Upstream-файл на 0.9 не ложится, перенесены три ху
 - хунк для `tile()` и поле `status` (`CliOpening`) убраны. Рост нового окна из центра делает `resize()` в любом лейауте, включая btrtile.
 
 Настройки `animation_duration` (220 мс) и `animation_curve` лежат в `config.h`.
+
+### `warpcursor.patch`
+
+Функция `warpcursor()` переносит курсор в центр окна. Она срабатывает из `focusclient()` (при `lift`) и из `arrange()`, но только если курсор сейчас не над этим окном и не идёт перетаскивание (`cursor_mode != CurNormal`). Если окон нет, курсор уходит в центр монитора. Код upstream не менялся. Файл снят заново поверх предыдущих патчей, потому что upstream ложится только со смещениями и fuzz.
+
+### `sticky-local.patch`
+
+Поле `issticky` в `Client` и проверка в `VISIBLEON`: такое окно видно на любом теге своего монитора. `togglesticky` переключает окно в фокусе. В отличие от upstream, добавлено поле `issticky` в `Rule` (после `w`, `h`), его выставляет `applyrules()`. Так окно может стать sticky уже при открытии, как PiP Firefox.
+
+### `swallow-local.patch`
+
+Новое окно, у которого среди предков (`/proc/<pid>/stat`, до 32 уровней) есть окно с `isterm`, занимает место этого терминала: тот же тег, геометрия, позиция в списке клиентов. Терминал прячется (`swallowedby` в `VISIBLEON`) и возвращается, когда окно закроется. Окно, которое поглотило терминал, получает рамку на `swallowborder` × рамку терминала толще. Плавающие окна и окна с `noswallow` терминал не поглощают. `toggleswallow` вручную поглощает предыдущее окно в фокусе или отдаёт его обратно, `toggleautoswallow` переключает `enableautoswallow`.
+
+Отличия от upstream:
+- btrtile: новое окно забирает лист дерева у терминала (`c->node`), а при возврате отдаёт его обратно. Без этого окно делило бы другое окно (терминал уже скрыт и не годится как цель), а лист терминала схлопывался бы. Если закрывается сам терминал (его surface уже unmapped), лист остаётся у окна;
+- если один процесс терминала владеет несколькими окнами, выбирается окно в фокусе, а не первое в списке;
+- XWayland-окна не читают `c->surface.xdg->initial_commit`: для них это поле другого типа из union. `applyrules()` вызывается для них один раз, из `mapnotify`;
+- проверяется результат `fscanf` в `parentpid()`, убрана повторённая строка в `swallow()`.
 ## Порядок и почему он важен
 
 Порядок задаёт список `patches` в `default.nix`. Каждый патч снят с дерева, где уже наложены предыдущие. Это видно по строкам `index` для `dwl.c` (проверено наложением на исходник dwl 0.9):
@@ -100,6 +121,9 @@ dwl 0.9          4cfd0fd
 + namedscratchpads-local 5c90702   (в патче index eb4b87c..5c90702)
 + floatgeom-local        11902de   (в патче index 5c90702..11902de)
 + animation-local        b2336e9   (в патче index 11902de..b2336e9)
++ warpcursor             82e7f67   (в патче index b2336e9..82e7f67)
++ sticky-local           7b2e5d1   (в патче index 82e7f67..7b2e5d1)
++ swallow-local          fc2141f   (в патче index 7b2e5d1..fc2141f)
 ```
 
 - `btrtile-local.patch` правит `btrtile.h` и строки `dwl.c`, которые добавляет `btrtile.patch`, поэтому только после него.
@@ -125,7 +149,7 @@ dwl 0.9          4cfd0fd
    work=$(mktemp -d)
    cp -r "$src"/. "$work" && chmod -R u+w "$work" && cd "$work"
    git init -q && git add -A && git commit -qm upstream
-   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local floatgeom-local animation-local; do
+   for p in gaps keys-latin btrtile btrtile-local kblayout-local numlock-local dim-unfocused-local namedscratchpads-local floatgeom-local animation-local warpcursor sticky-local swallow-local; do
      patch -p1 --no-backup-if-mismatch < /etc/nixos/home/dwl/patches/$p.patch || { echo "FAILED: $p"; break; }
      git add -A && git commit -qm "$p"
    done

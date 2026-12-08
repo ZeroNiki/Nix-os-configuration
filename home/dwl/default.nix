@@ -42,6 +42,13 @@ let
       # windows slide to their new place (dwl-patches animation, ported),
       # duration and curve in config.h
       ./patches/animation-local.patch
+      # pointer to the newly focused window (dwl-patches warpcursor as is)
+      ./patches/warpcursor.patch
+      # window on every tag (Mod+s, issticky in rules[]) and a terminal
+      # hidden behind what it started (Mod+a, isterm/noswallow in rules[]),
+      # dwl-patches sticky and swallow, ported
+      ./patches/sticky-local.patch
+      ./patches/swallow-local.patch
     ];
   });
 
@@ -410,6 +417,9 @@ let
     [ "Win+Shift+Enter" "move window to master" ]
     [ "Win+I / D" "more / fewer windows in master" ]
     [ "Win+E" "fullscreen" ]
+    [ "Win+S" "sticky: window on every tag" ]
+    [ "Win+A" "swallow / give back the previous window" ]
+    [ "Win+Shift+A" "auto-swallow terminals: on / off" ]
     [ "Win+Shift+Space" "floating / back to the layout" ]
     [ "Win+W / T / F / M" "layout: btrtile / tile / floating / monocle" ]
     [ "Win+1-9" "go to tag" ]
