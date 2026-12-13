@@ -119,7 +119,7 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 | Клавиши | Действие |
 |---|---|
 | `Win+Enter` | Терминал: `ghostty --gtk-single-instance=false` |
-| `` Win+` `` (`Win+Ё` на ru) | Scratchpad: отдельный ghostty (`--class=com.mitchellh.ghostty.scratchpad`), плавающий, по центру монитора в фокусе, 2/3 его размера. Первое нажатие запускает, дальше прячет / показывает тот же. Если он открыт на другом мониторе, переезжает на текущий. `patches/namedscratchpads-local.patch` |
+| `` Win+` `` (`Win+Ё` на ru) | Scratchpad: отдельный ghostty (`--class=com.mitchellh.ghostty.scratchpad`, `-e zsh` — голый zsh, без tmux, который ghostty запускает в остальных окнах), плавающий, по центру монитора в фокусе, 2/3 его размера. Первое нажатие запускает, дальше прячет / показывает тот же. Если он открыт на другом мониторе, переезжает на текущий. `patches/namedscratchpads-local.patch` |
 | `Win+P` | Лаунчер `fuzzel` |
 | `Win+Shift+/` | Шпаргалка по хоткеям в fuzzel (`dwl-keys`): ввод фильтрует список, `Esc` или повторное нажатие закрывают. Список задан вручную (`keyList` в `default.nix`), при изменении `keys[]` в `config.h` обновить и его |
 | `Win+V` | История буфера обмена (cliphist) в fuzzel: выбранное снова в буфере, `Esc` — ничего не менять |
@@ -226,6 +226,8 @@ systemctl --user status dwl-session.target swayidle wpaperd kanshi cliphist polk
 **Swallow** (`patches/swallow-local.patch`). Если из ghostty запустить графическую программу (`mpv video.mkv`, `imv`, `zathura`), она встаёт на место терминала, а сам терминал прячется. Когда программа закроется, терминал вернётся на то же место. В btrtile программа занимает именно лист дерева, где стоял терминал. Окно, которое поглотило терминал, получает рамку толще (`swallowborder` в `config.h`).
 
 Как dwl находит терминал: он идёт по родительским процессам нового окна и ищет окно с `isterm` в `rules[]`. Плавающие окна терминал не поглощают. Ghostty, запущенный из ghostty, встаёт рядом (`noswallow`). Scratchpad-терминал (`` Win+` ``) не поглощается: его правило стоит ниже и выключает `isterm`. Временно выключить: `Win+Shift+A`.
+
+В обычном окне ghostty shell работает внутри tmux (см. [`home`](../README.md#tmux)), а tmux-сервер — не потомок ghostty. Поэтому программа, запущенная оттуда, терминал не поглощает и открывается рядом. Чтобы swallow сработал, запускать из окна без tmux: `ghostty -e zsh` из fuzzel.
 
 **Курсор за фокусом** (`patches/warpcursor.patch`). Когда фокус переходит на окно, а курсор не над ним (`Win+J/K`, новое окно, смена тега), курсор перескакивает в центр этого окна. Со `sloppyfocus` это значит, что фокус не «уезжает» обратно от случайного движения мыши. Если на теге нет окон, курсор уходит в центр монитора.
 

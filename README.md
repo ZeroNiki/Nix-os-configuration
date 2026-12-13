@@ -13,15 +13,15 @@ Flake с конфигурацией NixOS для ноутбука Gigabyte (Inte
 | Графика | Intel рисует всё, NVIDIA просыпается по `nvidia-offload` |
 | Вход | greetd + tuigreet; Num Lock включён с загрузки (консоли и dwl) |
 | Рабочий стол | dwl 0.9 с патчами (лейаут btrtile как в bspwm, отступы, индикатор раскладки), dwlb + `dwl-status`, fuzzel (лаунчер, история буфера, power-меню), swaylock + swayidle, mako, wpaperd, kanshi, cliphist, wlsunset, playerctld |
-| Терминал и shell | ghostty, zsh + starship, единственный редактор — neovim (`vi`, `vim`, `EDITOR`) |
+| Терминал и shell | ghostty, каждое окно которого открывается в tmux; zsh + starship, единственный редактор — neovim (`vi`, `vim`, `EDITOR`) |
 | Тема | Everforest Dark Medium |
 | Прочее | PipeWire, Bluetooth (bluetui), Docker, libvirt, Steam |
 
 ## Устройство flake
 
-- **inputs:** `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database` и `stylix` (все с `inputs.nixpkgs.follows = "nixpkgs"`, то есть на той же ревизии nixpkgs).
+- **inputs:** `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `stylix` и `git-hooks` (все с `inputs.nixpkgs.follows = "nixpkgs"`, то есть на той же ревизии nixpkgs).
 - **`nixpkgs-latest`** — та же ветка `nixos-unstable`, но с отдельной записью в `flake.lock`: из неё overlay во `flake.nix` берёт пакеты, которым нужна версия новее основного `nixpkgs`, пока тот придержан (сейчас только `vesktop`: новый Vencord отказывается работать со старым Vesktop). Обновляется отдельно: `nix flake update nixpkgs-latest`. Версии зафиксированы в `flake.lock`.
-- **outputs:** только `nixosConfigurations.gigabyte-nixos` (имя совпадает с hostname, поэтому `nh` и `nixos-rebuild` находят её без `#…`).
+- **outputs:** `nixosConfigurations.gigabyte-nixos` (имя совпадает с hostname, поэтому `nh` и `nixos-rebuild` находят её без `#…`) и обвязка для правки самого репо: `formatter` (`nixfmt-tree`, для `nix fmt`), `checks.pre-commit` (хуки в `nix flake check`) и `devShells.default`, который ставит pre-commit хук. Подробнее — в [`Usage.md`](Usage.md#линтеры-и-pre-commit).
 - `flake.nix` один раз задаёт `username = "nellaror"` и импортирует палитру и шрифт из [`theme/`](theme/README.md); все три передаются во все модули аргументами (`username`, `theme`, `font`) через `specialArgs` (системные) и `home-manager.extraSpecialArgs` (Home Manager). Модули не импортируют тему по относительным путям.
 - Home Manager подключён модулем NixOS, а не отдельной командой: `home-manager.useGlobalPkgs` (тот же `pkgs`, что у системы, с `allowUnfree`), `useUserPackages` (пакеты пользователя в `/etc/profiles/per-user/nellaror`), `backupFileExtension = "hm-bak"`. Пересобирается вместе с системой одной командой (`nh os switch`). Модуль Home Manager из `nix-index-database` подключён через `home-manager.sharedModules`.
 
@@ -40,6 +40,7 @@ flake.nix                                 theme/everforest.nix, theme/font.nix �
       ├─ home/dev.nix                       nvim из ~/.dotfiles, LSP и форматтеры, языки, kubectl/helm/terraform
       ├─ home/apps.nix                      GUI и TUI-программы, mpv, программы по умолчанию, игры
       ├─ home/desktop/common.nix            mako, ghostty, cliphist, wpaperd, kanshi, wlsunset, playerctld
+      ├─ home/tmux.nix                      tmux: панели, окна, сессии (ghostty открывает каждое окно в нём)
       ├─ home/dwl/default.nix               dwl + патчи, dwlb, dwl-status, powermenu, запуск сессии, swaylock, swayidle, fuzzel
       │  ├─ home/dwl/config.h               цвета — заглушки @ключ@ из theme
       │  └─ home/dwl/patches/*.patch
@@ -54,7 +55,7 @@ flake.nix                                 theme/everforest.nix, theme/font.nix �
 | [`hosts/system/README.md`](hosts/system/README.md) | загрузчик, ядро, Nix и nh, сеть, звук, Bluetooth, редактор, Docker/libvirt/vagrant, Steam, шрифты, пользователь, zram, `/tmp`, тестовая VM; диски, btrfs, scrub, снимки `/home`, метки |
 | [`modules/hardware/README.md`](modules/hardware/README.md) | NVIDIA: PRIME offload, `nvidia-offload`, busId, внешние мониторы |
 | [`modules/desktop/README.md`](modules/desktop/README.md) | greetd + tuigreet, `dwl-session.target`, polkit, порталы, PAM для swaylock |
-| [`home/README.md`](home/README.md) | разбиение на `home.nix` / `shell.nix` / `dev.nix` / `apps.nix`; zsh и starship, git, CLI-утилиты, comma, nvim из `~/.dotfiles`, LSP из Nix, программы по умолчанию, пакеты |
+| [`home/README.md`](home/README.md) | разбиение на `home.nix` / `shell.nix` / `dev.nix` / `apps.nix` / `tmux.nix`; zsh и starship, git, CLI-утилиты, comma, tmux, nvim из `~/.dotfiles`, LSP из Nix, программы по умолчанию, пакеты |
 | [`home/dwl/README.md`](home/dwl/README.md) | **рабочий стол**: запуск сессии, все горячие клавиши, лейауты, панель, раскладка, обои, мониторы, блокировка, как менять конфиг, частые проблемы |
 | [`home/dwl/patches/README.md`](home/dwl/patches/README.md) | патчи dwl: откуда, что делают, порядок, что делать при поломке |
 | [`home/desktop/README.md`](home/desktop/README.md) | mako, ghostty, cliphist, wpaperd, kanshi, wlsunset, playerctld, утилиты Wayland |
@@ -66,7 +67,8 @@ flake.nix                                 theme/everforest.nix, theme/font.nix �
 ```bash
 cd /etc/nixos
 
-nix flake check                        # проверка вычисления конфигурации
+nix flake check                        # проверка вычисления конфигурации + nixfmt, statix, deadnix
+nix fmt                                # отформатировать все .nix
 nh os build                            # собрать, не применяя (показывает diff пакетов)
 nh os switch                           # собрать и применить
 sudo nixos-rebuild switch --rollback   # вернуть предыдущее поколение

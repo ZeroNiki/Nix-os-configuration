@@ -9,6 +9,7 @@
 | `dev.nix` | конфиг nvim из `~/.dotfiles`, LSP и форматтеры, сборка плагинов, языки, kubectl/helm/terraform, `PATH` для pipx, провайдер vagrant | этот |
 | `apps.nix` | mpv, satty, udiskie, программы по умолчанию (`xdg.mimeApps`), GUI- и TUI-программы, игры | этот |
 | `desktop/common.nix` | mako, ghostty, cliphist, wpaperd, kanshi, wlsunset, playerctld, утилиты Wayland | [`desktop/README.md`](desktop/README.md) |
+| `tmux.nix` | tmux: панели, окна и сессии вместо сплитов ghostty | этот |
 | `dwl/` | dwl, патчи, панель, power-меню, запуск сессии, swaylock, swayidle, fuzzel | [`dwl/README.md`](dwl/README.md) |
 | `firefox/` | Firefox (`programs.firefox`), стартовая страница | [`firefox/README.md`](firefox/README.md) |
 
@@ -27,7 +28,7 @@
 
 ### Промпт: starship
 
-`programs.starship` повторяет раскладку прежнего `~/.p10k.zsh` (стиль Pure): каталог и git (ветка серым, состояние красным: `!` изменено, `+` в индексе, `?` новые файлы, `✘` удалено, `=` конфликт; `⇡⇣` и `≡` — голубым) слева, справа на той же строке — время команды дольше 3 с, активный virtualenv, `user@host` (только по ssh и под root), на второй строке — `❯` (красный после ошибки). Цвета ANSI, их красит тема ghostty.
+`programs.starship` повторяет раскладку прежнего `~/.p10k.zsh` (стиль Pure): каталог и git (ветка серым, состояние красным: `!` изменено, `+` в индексе, `?` новые файлы, `✘` удалено, `=` конфликт; `⇡⇣` и `≡` — голубым) слева, справа на той же строке — контекст kubectl и namespace в скобках (голубым; виден, когда в kubeconfig задан `current-context`, чтобы `kubectl delete` не ушёл не в тот кластер), время команды дольше 3 с, активный virtualenv, `user@host` (только по ssh и под root), на второй строке — `❯` (красный после ошибки). Цвета ANSI, их красит тема ghostty.
 
 Шелл без oh-my-zsh и p10k стартует быстрее: `zsh -i -c exit` — 0,11–0,13 с против 0,18–0,20 с (замер на этой машине, instant prompt p10k был выключен). Starship прижился, переключатель на oh-my-zsh + powerlevel10k из конфига убран; вернуть его можно из истории git (`git log -S 'prompt = "starship"' -- home/home.nix`).
 
@@ -69,7 +70,6 @@ git и delta — в `home.nix`, остальное — в `shell.nix`.
 | `bat` | замена `cat` (алиас) |
 | `lsd` | `enableZshIntegration = false`: её алиасы `ls`/`ll`/`la`/`lt` конфликтуют с алиасами выше |
 | `btop` | тема от Stylix (`home/stylix.nix`), остальное по умолчанию |
-| `tmux` | с настройками по умолчанию |
 | `yazi` | файловый менеджер, обёртка `y` |
 | `fastfetch` | маленький логотип NixOS, ключи `os`, `kernel`, `uptime`, `pkgs`, `wm`, `term`, `shell`, `memory`, цвета ANSI (красит тема терминала) |
 
@@ -105,7 +105,7 @@ LSP-серверы и форматтеры для nvim ставятся паке
 | Назначение | Пакеты |
 |---|---|
 | LSP | `lua-language-server`, `pyright`, `ruff` (`ruff server`, линтер Python), `typescript-language-server`, `clang-tools` (clangd + clang-format), `bash-language-server`, `yaml-language-server`, `vscode-langservers-extracted` (jsonls), `terraform-ls`, `nixd` |
-| Форматтеры, линтеры | `stylua`, `ruff` (Python: сортировка импортов и форматирование вместо `isort` + `black`), `nixfmt`, `prettier`, `shfmt`, `codespell` |
+| Форматтеры, линтеры | `stylua`, `ruff` (Python: сортировка импортов и форматирование вместо `isort` + `black`), `nixfmt`, `prettier`, `shfmt`, `codespell`, `shellcheck` (его сам запускает `bash-language-server`, когда он есть в `PATH`), `hadolint` (Dockerfile; в nvim через nvim-lint, `lua/config/specs/coding.lua` в `~/.dotfiles`) |
 | Сборка плагинов | `gcc`, `gnumake` (telescope-fzf-native, парсеры treesitter), `tree-sitter`; `fd` — для `find_files` в telescope |
 
 `nixd` в конфиге nvim (`lua/config/plugins/lsp.lua` в `~/.dotfiles`) настроен на этот flake: пакеты — из `inputs.nixpkgs`, опции — NixOS из `nixosConfigurations.gigabyte-nixos` и Home Manager из его `home-manager.users`, поэтому автодополнение и hover соответствуют ревизии из `flake.lock`. В conform: `python = { "ruff_organize_imports", "ruff_format" }`, `nix = { "nixfmt" }`.
@@ -114,6 +114,34 @@ LSP-серверы и форматтеры для nvim ставятся паке
 
 ```bash
 nix search --inputs-from /etc/nixos nixpkgs <имя>
+```
+
+## tmux
+
+`tmux.nix`, `programs.tmux`. Сплиты, окна и сессии — работа tmux, а не ghostty: те же клавиши работают по ssh, а сессия переживает закрытие окна и обрыв связи. Конфиг близок к стандартному (prefix `Ctrl-b`, стандартные `"` и `%`), чтобы привычки переносились на серверы, где tmux стоит без конфига.
+
+**Запуск.** Каждое окно и вкладка ghostty стартует в новой безымянной сессии (`command` в [`desktop/common.nix`](desktop/README.md#терминал-ghostty)). У неё одной включён `destroy-unattached`: она умирает, как только у неё не остаётся клиентов, то есть при закрытии окна **и при переключении из неё в другую сессию** (`prefix s`). Именованные сессии, созданные вручную (`prefix :new -s lab` изнутри tmux, `tmux new -s lab` снаружи), этой опции не имеют и живут до `kill-session`. Работа, которая должна пережить окно, начинается в именованной сессии.
+
+Мимо tmux запускаются `ghostty -e <команда>` (`nmtui` и `bluetui` с панели, `terminal` в fuzzel) и scratchpad `` Win+` `` (`-e zsh`): `-e` задаёт `initial-command`, а он сильнее `command`.
+
+| Отличие от стандарта | Зачем |
+|---|---|
+| `escape-time 10` (вместо 500 мс) | без этого `Esc` в nvim срабатывает с задержкой |
+| `focus-events on` | `autoread` в nvim замечает файлы, изменённые снаружи |
+| `terminal-features xterm-ghostty:RGB:usstyle` | truecolor и undercurl из ghostty доходят до nvim |
+| `allow-passthrough on` | картинки snacks.nvim (kitty graphics protocol) проходят к ghostty |
+| `mode-keys vi`, `v` / `y` в copy mode | выделение и копирование как в vim; копия уходит в системный буфер через OSC 52, по ssh тоже |
+| `base-index 1`, `renumber-windows on` | окна с 1 (`prefix 1` — крайняя левая клавиша), без дыр в нумерации |
+| `"`, `%`, `c` с `-c "#{pane_current_path}"` | новая панель или окно открывается в текущем каталоге |
+| `prefix h/j/k/l` — переход по панелям, `prefix H/J/K/L` — размер (повторяется без prefix) | перекрывают стандартные `prefix l` (последнее окно) и `prefix L` (последняя сессия); замены — `prefix w` и `prefix s`. Голый `Alt+hjkl` не занят: им nvim меняет размер своих окон |
+| `mouse on`, `history-limit 10000` | клик выбирает панель, колесо прокручивает; нативное выделение ghostty — с `Shift` |
+
+Цвета статус-бара — от Stylix (`home/stylix.nix`). Swallow dwl внутри tmux не срабатывает: родитель запущенной программы — tmux-сервер, а не ghostty (см. [`dwl`](dwl/README.md#swallow-и-курсор)).
+
+```bash
+tmux ls                     # живые сессии
+tmux attach -t lab          # подключиться снаружи tmux
+tmux kill-session -t lab
 ```
 
 ## mpv

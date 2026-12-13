@@ -17,6 +17,7 @@
 | `hardware.cpu.intel.updateMicrocode` | `true` | микрокод Intel |
 | `nixpkgs.config.allowUnfree` | `true` | нужно для драйвера NVIDIA (и Steam) |
 | `nix.settings.experimental-features` | `nix-command flakes` | без этого `nix flake …` после установки не работает |
+| `nix.settings.trusted-users` | `nellaror` (`root` есть по умолчанию) | `nixConfig` во flake-ах может добавлять substituters без предупреждений «ignoring untrusted». Доверенный пользователь для nix-daemon почти равен root: может добавить любой кеш и ключ |
 | `nix.optimise.automatic` | `true` | раз в сутки (`nix-optimise.timer`) одинаковые файлы в `/nix/store` заменяются жёсткими ссылками. Результат тот же, что у `auto-optimise-store`, но сборки не ждут проверки каждого добавленного пути |
 | `nix.settings.min-free` / `max-free` | 5 ГиБ / 20 ГиБ | если во время сборки на диске меньше 5 ГиБ, Nix собирает мусор, пока свободно не станет 20 ГиБ. Удаляется только то, на что нет корней: поколения, оставленные `nh clean`, не трогаются |
 | `nix.channel.enable` | `false` | каналов нет, всё из flake. `nix-shell -p` и `nix shell nixpkgs#…` работают и берут nixpkgs этого flake: `lib.nixosSystem` выставляет `nixpkgs.flake.source`, из него NixOS заполняет `NIX_PATH` и реестр |
@@ -149,7 +150,7 @@ KVM используется сам, если доступен (QEMU по умо
 
 ## `hardware-configuration.nix`
 
-Обычно его целиком генерирует `nixos-generate-config`. Здесь файл ведётся вручную: файловые системы описаны по меткам, а от генератора нужен только список модулей initrd.
+Обычно его целиком генерирует `nixos-generate-config`. Здесь файл ведётся вручную: файловые системы описаны по меткам, а от генератора нужен только список модулей initrd. Хуки pre-commit (nixfmt, statix, deadnix) проверяют его, как и остальные файлы.
 
 ### Модули
 

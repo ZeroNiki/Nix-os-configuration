@@ -32,6 +32,27 @@ sudo nixos-rebuild switch --flake /etc/nixos
 - `flake.lock` коммитится вместе с конфигом: каждая версия конфига соответствует набору пакетов, с которым её проверяли.
 - Правки dwl (`home/dwl/config.h`, патчи, `default.nix`) действуют после выхода из dwl (`Win+Shift+Q`) и нового входа.
 
+### Линтеры и pre-commit
+
+Каждый `git commit` проходит хуки из [git-hooks.nix](https://github.com/cachix/git-hooks.nix) (input `git-hooks`, `checks.pre-commit` во `flake.nix`):
+
+| Хук | Что проверяет |
+|---|---|
+| `nixfmt` | форматирование. Если он переформатировал файл, коммит прерывается: `git add` ещё раз и повторить коммит |
+| `statix` | антипаттерны Nix (`with` не к месту, лишние `rec`, `x = x;` вместо `inherit`). Правило `repeated_keys` выключено в `statix.toml`: плоский стиль `boot.x = …;` по одной опции на строку здесь намеренный. Проверяет всё дерево, а не только изменённые файлы |
+| `deadnix` | неиспользуемые аргументы и `let`-привязки |
+
+Хук ставит dev shell: `.envrc` с `use flake`, один раз `direnv allow` в `/etc/nixos`. nix-direnv держит shell корнем GC, поэтому хук не ломается после `nh clean`. Первый вход после изменения `flake.nix` / `flake.lock` долгий (до минуты: nix-direnv делает `nix flake archive`), его не нужно прерывать.
+
+```bash
+nix fmt                              # отформатировать весь репо (nixfmt-tree)
+nix flake check                      # то же, что хуки, по всему репо + вычисление конфигурации
+prek run --all-files                 # только хуки, внутри dev shell
+git commit --no-verify               # пропустить хуки (на крайний случай)
+```
+
+Во время коммита хук прячет неиндексированные правки и проверяет ровно то, что попадёт в коммит. Поэтому statix может ругаться на файл, исправление которого ещё не в индексе.
+
 ### Сборка мусора
 
 `programs.nh.clean`: раз в неделю `nh-clean.timer` удаляет поколения старше 7 дней, кроме последних 5, и чистит `/nix/store` (`--keep 5 --keep-since 7d`). `nix.optimise.automatic`: раз в сутки `nix-optimise.timer` заменяет одинаковые файлы в store жёсткими ссылками (не при каждом добавлении, поэтому сборки не ждут). Если во время сборки свободно меньше 5 ГиБ, Nix сам собирает мусор, пока не освободится 20 ГиБ (`min-free` / `max-free`).
@@ -72,6 +93,8 @@ cp -a /.snapshots/home.20261031T1200/nellaror/notes.md ~/
 | Патчи dwl | `home/dwl/patches/` + список `patches` в `home/dwl/default.nix` |
 | Панель (`dwl-status`), power-меню, автоблокировка (swayidle), swaylock, fuzzel, запуск сессии | `home/dwl/default.nix` |
 | Уведомления, терминал, обои, мониторы (kanshi), ночной режим, cliphist, playerctld | `home/desktop/common.nix` |
+| tmux: клавиши, опции | `home/tmux.nix`; что запускает ghostty в каждом окне — `command` в `home/desktop/common.nix` |
+| Хуки pre-commit, правила statix | `flake.nix` (`pre-commit`), `statix.toml` |
 | Палитра Everforest, моноширинный шрифт | `theme/everforest.nix`, `theme/font.nix` (в модули — аргументами `theme`, `font` из `flake.nix`; `config.h` берёт цвета через заглушки `@ключ@`) |
 | Какие программы тематизирует Stylix, base16-схема | `home/stylix.nix`, `modules/desktop/stylix.nix` |
 | Экран входа, порталы, polkit-агент, переменные Wayland | `modules/desktop/dwl.nix` |
