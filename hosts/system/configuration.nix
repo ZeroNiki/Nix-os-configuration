@@ -128,10 +128,10 @@
   };
 
   # --- Bluetooth ---
-  # The adapter stays off after boot (battery); bluetui (home/apps.nix,
-  # click on the Bluetooth block of the bar) turns it on.
+  # The adapter is powered on at boot (AutoEnable=true in main.conf);
+  # bluetui (home/apps.nix, click on the Bluetooth block of the bar) manages devices.
   hardware.bluetooth.enable = true;
-  hardware.bluetooth.powerOnBoot = false;
+  hardware.bluetooth.powerOnBoot = true;
 
   # --- External monitor brightness over DDC/CI (ddcutil, `brightness` in home/dwl) ---
   # Loads i2c-dev and gives /dev/i2c-* to the "i2c" group (and the local seat).
