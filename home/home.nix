@@ -6,6 +6,7 @@
     ./dev.nix # nvim config, LSP servers and formatters, languages, DevOps
     ./apps.nix # GUI programs, mpv, default applications, gaming
     ./desktop/common.nix # mako, ghostty, Wayland utilities
+    ./tmux.nix # splits and windows, see the comment there
     ./dwl # dwl + bar (dwlb) + launcher theme, see home/dwl/default.nix
     ./firefox # programs.firefox + the start page, see home/firefox/default.nix
     ./claude # Claude Code: CLAUDE.md, skills, commands, hooks, settings

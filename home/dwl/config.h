@@ -180,9 +180,10 @@ static const char *keyscmd[] = { "dwl-keys", NULL };
 /* Mod+grave (patches/namedscratchpads-local.patch): the first element is the
  * scratchkey of the rule above, the rest is the command. Its own --class keeps
  * it apart from the other ghostty windows; floating, centered at 2/3 of the
- * focused monitor */
+ * focused monitor. -e zsh: a bare shell, not the tmux session ghostty's
+ * `command` starts in every other window (home/desktop/common.nix) */
 static const char *scratchpadcmd[] = { "s", "ghostty", "--gtk-single-instance=false",
-	"--class=com.mitchellh.ghostty.scratchpad", NULL };
+	"--class=com.mitchellh.ghostty.scratchpad", "-e", "zsh", NULL };
 
 /* dwl-status (home/dwl/default.nix) redraws the bar right away on "refresh" */
 #define STATUS(cmd) SHCMD(cmd "; dwl-status refresh")

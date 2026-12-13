@@ -31,6 +31,7 @@ _:
     fzf.enable = true;
     yazi.enable = true;
     starship.enable = true; # palette for the ANSI names in home/shell.nix
+    tmux.enable = true;
     mpv.enable = true;
 
     gtk.enable = true;

@@ -58,14 +58,17 @@
       # longer forces xterm-256color), ssh installs its terminfo on the host
       # or falls back to xterm-256color there
       shell-integration-features = "cursor,sudo,title,ssh-env,ssh-terminfo";
+      # No split keybinds: splits are tmux's job (home/tmux.nix), and
+      # Alt+hjkl goes through to nvim, which resizes windows with it
 
-      # vim-style split navigation
-      keybind = [
-        "alt+h=goto_split:left"
-        "alt+j=goto_split:down"
-        "alt+k=goto_split:up"
-        "alt+l=goto_split:right"
-      ];
+      # Every new window or tab starts in a fresh tmux session; switching
+      # between sessions is done from inside tmux. `ghostty -e <cmd>` (nmtui,
+      # bluetui, fuzzel, the Mod+grave scratchpad) sets initial-command,
+      # which wins over this, so those stay outside tmux.
+      # destroy-unattached only for this throwaway session: it dies with the
+      # window or once you switch away from it. Sessions made by hand
+      # (`tmux new -s lab`) don't have it and outlive detach and switching.
+      command = "${config.programs.tmux.package}/bin/tmux new-session \\; set-option destroy-unattached on";
     };
   };
 
