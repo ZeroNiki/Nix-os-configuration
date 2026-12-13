@@ -1,4 +1,10 @@
-{ config, lib, pkgs, username, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  ...
+}:
 
 let
   # dwl itself is a Home Manager package, so the session starts from the
@@ -6,15 +12,19 @@ let
   dwlSessionBin = "/etc/profiles/per-user/${username}/bin/dwl-session";
 
   # Login-screen entry for tuigreet (F3 there picks the session).
-  dwlDesktopSession = (pkgs.writeTextDir "share/wayland-sessions/dwl.desktop" ''
-    [Desktop Entry]
-    Name=dwl
-    Comment=dwl Wayland compositor
-    Exec=${dwlSessionBin}
-    Type=Application
-  '').overrideAttrs (old: {
-    passthru = (old.passthru or { }) // { providedSessions = [ "dwl" ]; };
-  });
+  dwlDesktopSession =
+    (pkgs.writeTextDir "share/wayland-sessions/dwl.desktop" ''
+      [Desktop Entry]
+      Name=dwl
+      Comment=dwl Wayland compositor
+      Exec=${dwlSessionBin}
+      Type=Application
+    '').overrideAttrs
+      (old: {
+        passthru = (old.passthru or { }) // {
+          providedSessions = [ "dwl" ];
+        };
+      });
 
   # dwl-session exports XDG_CURRENT_DESKTOP=dwl, which selects config.dwl:
   # wlr for screenshots/screencast, gtk for file pickers.

@@ -1,4 +1,9 @@
-{ pkgs, theme, font, ... }:
+{
+  pkgs,
+  theme,
+  font,
+  ...
+}:
 
 {
   # Stylix: one base16 palette and one set of fonts, written by it into the

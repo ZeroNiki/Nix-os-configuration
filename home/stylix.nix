@@ -1,4 +1,4 @@
-{ ... }:
+_:
 
 {
   # Home Manager half of Stylix, settings come from the system

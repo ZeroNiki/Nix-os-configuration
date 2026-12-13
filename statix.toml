@@ -1,0 +1,4 @@
+# repeated_keys wants `boot = { ... }` instead of several `boot.x = ...`
+# lines. The flat style here is deliberate: one option per line, each with
+# its own comment, and grep finds the full option path.
+disabled = [ "repeated_keys" ]

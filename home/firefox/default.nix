@@ -1,12 +1,19 @@
-{ config, lib, pkgs, theme, font, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  theme,
+  font,
+  ...
+}:
 
 let
   # startpage/index.html has @key@ placeholders for the palette colors
   # and @font@ for the monospace font
-  startpage = builtins.replaceStrings
-    ((lib.mapAttrsToList (key: _: "@${key}@") theme) ++ [ "@font@" ])
-    ((lib.mapAttrsToList (_: hex: "#${hex}") theme) ++ [ font.mono ])
-    (builtins.readFile ./startpage/index.html);
+  startpage =
+    builtins.replaceStrings ((lib.mapAttrsToList (key: _: "@${key}@") theme) ++ [ "@font@" ])
+      ((lib.mapAttrsToList (_: hex: "#${hex}") theme) ++ [ font.mono ])
+      (builtins.readFile ./startpage/index.html);
 
   startpagePath = "${config.xdg.dataHome}/startpage/index.html";
 

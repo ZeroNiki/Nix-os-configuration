@@ -1,4 +1,10 @@
-{ config, lib, pkgs, font, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  font,
+  ...
+}:
 
 let
   # LearnHarness: not in nixpkgs, wrap the upstream AppImage in an FHS env.
@@ -39,7 +45,10 @@ in
     settings = {
       general = {
         app-id = "com.gabm.satty"; # floating rule in home/dwl/config.h
-        early-exit = [ "copy" "save" ];
+        early-exit = [
+          "copy"
+          "save"
+        ];
         copy-command = "wl-copy";
         actions-on-enter = [ "save-to-clipboard" ];
         output-filename = "${config.home.homeDirectory}/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png";
@@ -75,9 +84,30 @@ in
         telegram = "org.telegram.desktop.desktop";
         types = apps: lib.genAttrs apps;
       in
-      { "application/pdf" = pdf; }
-      // types [ "image/png" "image/jpeg" "image/gif" "image/webp" "image/bmp" "image/tiff" "image/svg+xml" "image/avif" "image/heif" "image/jxl" ] (_: image)
-      // types [ "video/mp4" "video/x-matroska" "video/webm" "video/quicktime" "video/x-msvideo" "video/mpeg" "video/ogg" ] (_: video)
+      {
+        "application/pdf" = pdf;
+      }
+      // types [
+        "image/png"
+        "image/jpeg"
+        "image/gif"
+        "image/webp"
+        "image/bmp"
+        "image/tiff"
+        "image/svg+xml"
+        "image/avif"
+        "image/heif"
+        "image/jxl"
+      ] (_: image)
+      // types [
+        "video/mp4"
+        "video/x-matroska"
+        "video/webm"
+        "video/quicktime"
+        "video/x-msvideo"
+        "video/mpeg"
+        "video/ogg"
+      ] (_: video)
       // types [ "text/html" "x-scheme-handler/http" "x-scheme-handler/https" ] (_: browser)
       // types [ "x-scheme-handler/tg" "x-scheme-handler/tonsite" "x-scheme-handler/ton" ] (_: telegram)
       // {
@@ -110,7 +140,12 @@ in
     protontricks
     mangohud
     (prismlauncher.override {
-      jdks = [ jdk25 jdk21 jdk17 jdk8 ];
+      jdks = [
+        jdk25
+        jdk21
+        jdk17
+        jdk8
+      ];
     })
   ];
 }

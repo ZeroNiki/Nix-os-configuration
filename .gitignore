@@ -3,3 +3,6 @@ system-audit.txt
 result
 result-*
 *.qcow2
+# direnv's cache and the hook config git-hooks.nix symlinks from the store
+.direnv
+.pre-commit-config.yaml

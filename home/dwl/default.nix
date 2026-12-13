@@ -1,4 +1,11 @@
-{ config, lib, pkgs, theme, font, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  theme,
+  font,
+  ...
+}:
 
 let
   # Everforest Dark Medium (theme/everforest.nix) under the role names
@@ -6,7 +13,7 @@ let
   c = {
     bg = theme.bg0;
     bgAlt = theme.bg1;
-    fg = theme.fg;
+    inherit (theme) fg;
     dim = theme.grey1;
     accent = theme.green;
     urgent = theme.red;
@@ -16,10 +23,10 @@ let
   # config.h lives next to this file, rebuild after every edit. Its colors
   # are @key@ placeholders for the palette keys (@bgDim@ -> 232a2e), filled
   # in here like the Firefox start page's; line numbers stay the same.
-  configH = pkgs.writeText "config.h" (builtins.replaceStrings
-    (lib.mapAttrsToList (key: _: "@${key}@") theme)
-    (lib.attrValues theme) # same (sorted) key order
-    (builtins.readFile ./config.h));
+  configH = pkgs.writeText "config.h" (
+    builtins.replaceStrings (lib.mapAttrsToList (key: _: "@${key}@") theme) (lib.attrValues theme) # same (sorted) key order
+      (builtins.readFile ./config.h)
+  );
 
   dwl = (pkgs.dwl.override { inherit configH; }).overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -73,7 +80,16 @@ let
   # block opens nmtui, the Bluetooth one bluetui (both in ghostty).
   dwl-status = pkgs.writeShellApplication {
     name = "dwl-status";
-    runtimeInputs = with pkgs; [ coreutils gawk gnused wireplumber networkmanager bluez brightnessctl mako ];
+    runtimeInputs = with pkgs; [
+      coreutils
+      gawk
+      gnused
+      wireplumber
+      networkmanager
+      bluez
+      brightnessctl
+      mako
+    ];
     text = ''
       pidfile="''${XDG_RUNTIME_DIR:-/tmp}/dwl-status.pid"
       kbfile="''${XDG_RUNTIME_DIR:-/tmp}/dwl-kblayout"
@@ -247,7 +263,14 @@ let
   # output ddcutil never runs; without a working DDC it fails silently.
   brightness = pkgs.writeShellApplication {
     name = "brightness";
-    runtimeInputs = with pkgs; [ coreutils gawk util-linux brightnessctl ddcutil dwl-status ];
+    runtimeInputs = with pkgs; [
+      coreutils
+      gawk
+      util-linux
+      brightnessctl
+      ddcutil
+      dwl-status
+    ];
     text = ''
       state="''${XDG_RUNTIME_DIR:-/tmp}/brightness"
       mkdir -p "$state"
@@ -391,7 +414,14 @@ let
   screenrec = pkgs.writeShellApplication {
     name = "screenrec";
     # pulseaudio: pactl only, talking to pipewire-pulse; pipewire: pw-record, pw-play
-    runtimeInputs = with pkgs; [ wl-screenrec slurp libnotify coreutils pulseaudio pipewire ];
+    runtimeInputs = with pkgs; [
+      wl-screenrec
+      slurp
+      libnotify
+      coreutils
+      pulseaudio
+      pipewire
+    ];
     text = ''
       state="''${XDG_RUNTIME_DIR:-/tmp}/screenrec"
       if [ -f "$state" ] && read -r pid file <"$state" && kill -0 "$pid" 2>/dev/null; then
@@ -465,7 +495,10 @@ let
 
   powermenu = pkgs.writeShellApplication {
     name = "powermenu";
-    runtimeInputs = [ config.programs.fuzzel.package config.programs.swaylock.package ];
+    runtimeInputs = [
+      config.programs.fuzzel.package
+      config.programs.swaylock.package
+    ];
     text = ''
       choice=$(printf '%s\n' "󰌾  lock" "󰤄  suspend" "󰜉  reboot" "󰐥  poweroff" |
         fuzzel --dmenu --prompt "power: " --lines 4 --width 20) || exit 0
@@ -483,64 +516,212 @@ let
   # keep it in sync when changing keys[] in config.h. Key column ASCII only:
   # the padding counts bytes.
   keyList = [
-    [ "Win+Shift+/" "this list" ]
-    [ "Win+Enter" "terminal" ]
-    [ "Win+`" "scratchpad terminal: show / hide" ]
-    [ "Win+P" "launcher" ]
-    [ "Win+V" "clipboard history" ]
-    [ "Win+Shift+S" "screenshot of an area to clipboard" ]
-    [ "Print" "screenshot of all screens to clipboard" ]
-    [ "Win+Ctrl+S" "screenshot of an area, annotate in satty" ]
-    [ "Win+Shift+R" "record screen with system sound: start / stop" ]
-    [ "Win+Ctrl+R" "record screen with system sound + microphone: start / stop" ]
-    [ "Win+Q" "close window" ]
-    [ "Win+J / K" "focus next / previous window" ]
-    [ "Win+H / L" "narrower / wider" ]
-    [ "Win+Ctrl+J / K" "taller / shorter (btrtile)" ]
-    [ "Win+Shift+Arrows" "swap with the window in that direction" ]
-    [ "Win+Ctrl+T" "flip the split (btrtile)" ]
-    [ "Win+Ctrl+Y" "swap the split's halves (btrtile)" ]
-    [ "Win+Shift+Enter" "move window to master" ]
-    [ "Win+I / D" "more / fewer windows in master" ]
-    [ "Win+E" "fullscreen" ]
-    [ "Win+S" "sticky: window on every tag" ]
-    [ "Win+A" "swallow / give back the previous window" ]
-    [ "Win+Shift+A" "auto-swallow terminals: on / off" ]
-    [ "Win+Shift+Space" "floating / back to the layout" ]
-    [ "Win+W / T / F / M" "layout: btrtile / tile / floating / monocle" ]
-    [ "Win+1-9" "go to tag" ]
-    [ "Win+Shift+1-9" "move window to tag" ]
-    [ "Win+Ctrl+1-9" "show tag alongside the current ones" ]
-    [ "Win+Ctrl+Shift+1-9" "add tag to window" ]
-    [ "Win+0 / Shift+0" "show all tags / window on all tags" ]
-    [ "Win+Tab" "previous tags" ]
-    [ "Win+, / ." "focus monitor left / right" ]
-    [ "Win+Shift+, / ." "move window to monitor left / right" ]
-    [ "Win+G" "lock the pointer to this monitor" ]
-    [ "Win+B" "hide / show the bar" ]
-    [ "Win+Shift+D" "dim unfocused windows: on / off" ]
-    [ "Win+Ctrl+D" "never dim this window: on / off" ]
-    [ "Win+Space" "EN / RU" ]
-    [ "Win+N" "dismiss notification" ]
-    [ "Win+Shift+N" "do not disturb" ]
-    [ "Win+[ / ]" "external monitor brightness" ]
-    [ "Win+Shift+L" "lock screen" ]
-    [ "Win+X" "power menu" ]
-    [ "Win+Shift+Q" "quit dwl" ]
-    [ "Win+LMB / RMB" "move / resize with the mouse" ]
-    [ "Win+MMB" "floating / back to the layout" ]
-    [ "Ctrl+Alt+F1-F12" "switch to a console" ]
+    [
+      "Win+Shift+/"
+      "this list"
+    ]
+    [
+      "Win+Enter"
+      "terminal"
+    ]
+    [
+      "Win+`"
+      "scratchpad terminal: show / hide"
+    ]
+    [
+      "Win+P"
+      "launcher"
+    ]
+    [
+      "Win+V"
+      "clipboard history"
+    ]
+    [
+      "Win+Shift+S"
+      "screenshot of an area to clipboard"
+    ]
+    [
+      "Print"
+      "screenshot of all screens to clipboard"
+    ]
+    [
+      "Win+Ctrl+S"
+      "screenshot of an area, annotate in satty"
+    ]
+    [
+      "Win+Shift+R"
+      "record screen with system sound: start / stop"
+    ]
+    [
+      "Win+Ctrl+R"
+      "record screen with system sound + microphone: start / stop"
+    ]
+    [
+      "Win+Q"
+      "close window"
+    ]
+    [
+      "Win+J / K"
+      "focus next / previous window"
+    ]
+    [
+      "Win+H / L"
+      "narrower / wider"
+    ]
+    [
+      "Win+Ctrl+J / K"
+      "taller / shorter (btrtile)"
+    ]
+    [
+      "Win+Shift+Arrows"
+      "swap with the window in that direction"
+    ]
+    [
+      "Win+Ctrl+T"
+      "flip the split (btrtile)"
+    ]
+    [
+      "Win+Ctrl+Y"
+      "swap the split's halves (btrtile)"
+    ]
+    [
+      "Win+Shift+Enter"
+      "move window to master"
+    ]
+    [
+      "Win+I / D"
+      "more / fewer windows in master"
+    ]
+    [
+      "Win+E"
+      "fullscreen"
+    ]
+    [
+      "Win+S"
+      "sticky: window on every tag"
+    ]
+    [
+      "Win+A"
+      "swallow / give back the previous window"
+    ]
+    [
+      "Win+Shift+A"
+      "auto-swallow terminals: on / off"
+    ]
+    [
+      "Win+Shift+Space"
+      "floating / back to the layout"
+    ]
+    [
+      "Win+W / T / F / M"
+      "layout: btrtile / tile / floating / monocle"
+    ]
+    [
+      "Win+1-9"
+      "go to tag"
+    ]
+    [
+      "Win+Shift+1-9"
+      "move window to tag"
+    ]
+    [
+      "Win+Ctrl+1-9"
+      "show tag alongside the current ones"
+    ]
+    [
+      "Win+Ctrl+Shift+1-9"
+      "add tag to window"
+    ]
+    [
+      "Win+0 / Shift+0"
+      "show all tags / window on all tags"
+    ]
+    [
+      "Win+Tab"
+      "previous tags"
+    ]
+    [
+      "Win+, / ."
+      "focus monitor left / right"
+    ]
+    [
+      "Win+Shift+, / ."
+      "move window to monitor left / right"
+    ]
+    [
+      "Win+G"
+      "lock the pointer to this monitor"
+    ]
+    [
+      "Win+B"
+      "hide / show the bar"
+    ]
+    [
+      "Win+Shift+D"
+      "dim unfocused windows: on / off"
+    ]
+    [
+      "Win+Ctrl+D"
+      "never dim this window: on / off"
+    ]
+    [
+      "Win+Space"
+      "EN / RU"
+    ]
+    [
+      "Win+N"
+      "dismiss notification"
+    ]
+    [
+      "Win+Shift+N"
+      "do not disturb"
+    ]
+    [
+      "Win+[ / ]"
+      "external monitor brightness"
+    ]
+    [
+      "Win+Shift+L"
+      "lock screen"
+    ]
+    [
+      "Win+X"
+      "power menu"
+    ]
+    [
+      "Win+Shift+Q"
+      "quit dwl"
+    ]
+    [
+      "Win+LMB / RMB"
+      "move / resize with the mouse"
+    ]
+    [
+      "Win+MMB"
+      "floating / back to the layout"
+    ]
+    [
+      "Ctrl+Alt+F1-F12"
+      "switch to a console"
+    ]
   ];
   keyColumn = 20;
-  keysText = pkgs.writeText "dwl-keys" (lib.concatMapStrings
-    (k:
-      let key = builtins.elemAt k 0; in
-      key + lib.strings.replicate (keyColumn - lib.stringLength key) " " + builtins.elemAt k 1 + "\n")
-    keyList);
+  keysText = pkgs.writeText "dwl-keys" (
+    lib.concatMapStrings (
+      k:
+      let
+        key = builtins.elemAt k 0;
+      in
+      key + lib.strings.replicate (keyColumn - lib.stringLength key) " " + builtins.elemAt k 1 + "\n"
+    ) keyList
+  );
 
   dwl-keys = pkgs.writeShellApplication {
     name = "dwl-keys";
-    runtimeInputs = [ config.programs.fuzzel.package pkgs.procps ];
+    runtimeInputs = [
+      config.programs.fuzzel.package
+      pkgs.procps
+    ];
     text = ''
       # second press closes it (and any other fuzzel that is open)
       if pkill -x fuzzel; then exit 0; fi
@@ -553,7 +734,11 @@ let
   # final `exec dwlb` reads, so everything else goes to the background first.
   dwl-startup = pkgs.writeShellApplication {
     name = "dwl-startup";
-    runtimeInputs = with pkgs; [ dwlb dwl-status dbus ];
+    runtimeInputs = with pkgs; [
+      dwlb
+      dwl-status
+      dbus
+    ];
     text = ''
       # Hand the session env to D-Bus/systemd activated services (portals,
       # mako), then start the user services of the session (polkit agent,
@@ -583,7 +768,10 @@ let
   # ~/.local/state/dwl.log; the previous run is kept as dwl.log.old.
   dwl-session = pkgs.writeShellApplication {
     name = "dwl-session";
-    runtimeInputs = [ dwl dwl-startup ];
+    runtimeInputs = [
+      dwl
+      dwl-startup
+    ];
     text = ''
       export XDG_CURRENT_DESKTOP=dwl
       export XDG_SESSION_DESKTOP=dwl
@@ -701,7 +889,7 @@ in
       events = {
         before-sleep = lock;
         after-resume = "${screens} on";
-        lock = lock; # `loginctl lock-session`
+        inherit lock; # `loginctl lock-session`
       };
       timeouts = [
         {
@@ -726,7 +914,10 @@ in
     Unit = {
       Description = "Inhibit idle while audio is playing";
       PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" "pipewire.service" ];
+      After = [
+        "graphical-session.target"
+        "pipewire.service"
+      ];
     };
     Service = {
       ExecStart = "${pkgs.wayland-pipewire-idle-inhibit}/bin/wayland-pipewire-idle-inhibit";
