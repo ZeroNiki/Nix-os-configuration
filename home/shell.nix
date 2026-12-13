@@ -70,7 +70,7 @@ in
     enable = true;
     settings = {
       add_newline = true;
-      format = "$directory$git_branch$git_state$git_status$fill$cmd_duration$python$username$hostname$line_break$character";
+      format = "$directory$git_branch$git_state$git_status$fill$kubernetes$cmd_duration$python$username$hostname$line_break$character";
       fill.symbol = " ";
       directory = {
         style = "blue";
@@ -100,6 +100,13 @@ in
         min_time = 3000;
         format = "[$duration]($style) ";
         style = "yellow";
+      };
+      # current context and namespace, so `kubectl delete` doesn't hit the
+      # wrong cluster; shown whenever a kubeconfig has a current-context
+      kubernetes = {
+        disabled = false;
+        format = "[$context( \\($namespace\\))]($style) ";
+        style = "cyan";
       };
       # only with an active virtualenv, not for every directory with .py files
       python = {

@@ -25,6 +25,9 @@
     "nix-command"
     "flakes"
   ]; # otherwise `nix flake update`/`nix flake check` don't work post-install
+  # Lets flakes' nixConfig add substituters without "ignoring untrusted"
+  # warnings. A trusted user is root-equivalent for the nix daemon.
+  nix.settings.trusted-users = [ username ]; # "root" is already the default
   # Hard-links identical files in /nix/store once a day (nix-optimise.timer)
   # instead of on every added path (auto-optimise-store): same result,
   # builds don't wait for it.

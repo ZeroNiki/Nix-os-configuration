@@ -30,6 +30,8 @@
     typescript-language-server
     clang-tools # clangd + clang-format
     bash-language-server
+    shellcheck # bashls runs it on its own when it is in PATH
+    hadolint # Dockerfile linter, CLI only: nvim has no nvim-lint/none-ls for it
     yaml-language-server
     vscode-langservers-extracted # jsonls
     nixd # Nix LSP: options and packages of this flake
